@@ -643,3 +643,38 @@ hr {
 .file-button {
   margin-top: 8px;
 }
+.rewrite-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.rewrite-actions span {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+  flex: 1;
+  min-width: 180px;
+}
+.rewrite-panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 20px;
+}
+#rewrite-output {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  min-height: 90px;
+  max-height: 480px;
+  overflow: auto;
+  margin: 18px 0;
+}
+#rewrite-output:empty::before {
+  content: "Your rewrite will appear here as it is written.";
+  color: var(--muted);
+}

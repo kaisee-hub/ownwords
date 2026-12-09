@@ -1,4 +1,11 @@
 "use strict";
+import {
+  MODEL,
+  OLLAMA_URL,
+  buildRewriteRequest,
+  readRewrite,
+  selectEvidence,
+} from "./voice-ai.js";
 const $ = (id) => document.getElementById(id);
 const esc = (value) =>
   String(value ?? "").replace(
@@ -45,7 +52,7 @@ function notifyUndo(text, action) {
     const a = undoAction;
     undoAction = null;
     if (a) {
-      a();
+      if (a() === false) return;
       changed();
       render();
       notify("Restored.");
@@ -685,5 +692,159 @@ async function init() {
   if ("serviceWorker" in navigator)
     navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
-// No writing content is sent over the network. AI integration is intentionally absent.
+let rewriteController = null,
+  suggestion = null;
+function connectionError(error) {
+  if (error.name === "AbortError")
+    return "Connection timed out. Open Ollama on this computer and try again.";
+  if (error instanceof TypeError)
+    return "Cannot reach local Ollama. Open Ollama, allow this site’s local-network access if asked, then check the connection again.";
+  return error.message;
+}
+async function checkModel() {
+  const response = await fetch(OLLAMA_URL + "/api/tags", {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok)
+    throw new Error(
+      "Ollama is running but could not list models. Restart Ollama and retry.",
+    );
+  const data = await response.json();
+  if (!data.models?.some((m) => (m.name || m.model) === MODEL))
+    throw new Error(
+      "Ollama is connected, but Qwen3.5 2B is not installed yet. Wait for the model download to finish.",
+    );
+  $("ai-status").textContent = "Qwen3.5 2B is ready on this computer.";
+  $("ai-badge").textContent = "Local AI ready";
+}
+$("connect-ai").onclick = async () => {
+  $("connect-ai").disabled = true;
+  $("ai-status").textContent = "Checking local Ollama…";
+  try {
+    await checkModel();
+  } catch (error) {
+    $("ai-status").textContent = connectionError(error);
+    $("ai-badge").textContent = "Local AI unavailable";
+  } finally {
+    $("connect-ai").disabled = false;
+  }
+};
+$("rewrite").onclick = async () => {
+  if (rewriteController) return;
+  const draft = current(),
+    original = draft.text,
+    originalMode = draft.mode;
+  let request;
+  try {
+    request = buildRewriteRequest(state, draft);
+  } catch (error) {
+    notify(error.message, true);
+    return;
+  }
+  const controller = new AbortController();
+  rewriteController = controller;
+  suggestion = null;
+  $("rewrite").disabled = true;
+  $("use-rewrite").disabled = true;
+  $("rewrite-panel").hidden = false;
+  $("rewrite-output").textContent = "";
+  $("cancel-rewrite").hidden = false;
+  $("ai-status").textContent = "Checking local Ollama…";
+  try {
+    await checkModel();
+    if (controller.signal.aborted)
+      throw new DOMException("Cancelled", "AbortError");
+    const evidence = selectEvidence(state, draft);
+    $("evidence-used").textContent =
+      "Using " +
+      evidence.samples.length +
+      " writing samples and " +
+      evidence.edits.length +
+      " saved revisions, plus your style preferences. Runs only on this computer.";
+    $("ai-status").textContent =
+      "Rewriting locally… this computer may take a few minutes.";
+    const timeout = setTimeout(() => controller.abort("timeout"), 600000);
+    let text;
+    try {
+      const response = await fetch(OLLAMA_URL + "/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+        signal: controller.signal,
+      });
+      text = await readRewrite(
+        response,
+        (value) => {
+          $("rewrite-output").textContent = value;
+        },
+        controller.signal,
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+    suggestion = { draftId: draft.id, original, originalMode, text };
+    $("rewrite-output").textContent = text;
+    $("use-rewrite").disabled = false;
+    $("ai-status").textContent = "Rewrite ready. Review it before accepting.";
+  } catch (error) {
+    suggestion = null;
+    $("use-rewrite").disabled = true;
+    $("ai-status").textContent = controller.signal.aborted
+      ? controller.signal.reason === "timeout"
+        ? "Rewrite timed out. Try a shorter section. Your draft is unchanged."
+        : "Rewrite cancelled. Your draft is unchanged."
+      : connectionError(error);
+    if (!controller.signal.aborted) notify($("ai-status").textContent, true);
+  } finally {
+    rewriteController = null;
+    $("rewrite").disabled = false;
+    $("cancel-rewrite").hidden = true;
+  }
+};
+$("cancel-rewrite").onclick = () => rewriteController?.abort();
+$("discard-rewrite").onclick = () => {
+  rewriteController?.abort();
+  suggestion = null;
+  $("use-rewrite").disabled = true;
+  $("rewrite-panel").hidden = true;
+  $("ai-status").textContent = "Suggestion discarded. Your draft is unchanged.";
+};
+$("use-rewrite").onclick = () => {
+  if (!suggestion) return;
+  const d = current();
+  if (
+    d.id !== suggestion.draftId ||
+    d.text !== suggestion.original ||
+    d.mode !== suggestion.originalMode
+  ) {
+    notify(
+      "The draft changed while the rewrite was running. Your current text is safe. Run a new rewrite for this version.",
+      true,
+    );
+    return;
+  }
+  const previous = { text: d.text, baseline: d.baseline, note: d.note };
+  d.text = suggestion.text;
+  d.baseline = suggestion.text;
+  d.note = "";
+  d.updated = Date.now();
+  const acceptedText = d.text;
+  suggestion = null;
+  $("rewrite-panel").hidden = true;
+  changed();
+  renderDraft();
+  $("ai-status").textContent = "Rewrite accepted. Your edits will guide the next one.";
+  notifyUndo(
+    "Rewrite accepted. Edit it to sound right, then choose Save edit & learn.",
+    () => {
+      if (!state.drafts.includes(d) || d.text !== acceptedText || d.baseline !== acceptedText || d.note) {
+        notify("You have edited this draft since accepting. Undo will not replace your newer writing.", true);
+        return false;
+      }
+      Object.assign(d, previous);
+    },
+  );
+  $("editor").focus();
+};
+// Voice evidence is sent only to loopback Ollama when the user requests a rewrite.
 init();

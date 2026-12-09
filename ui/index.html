@@ -66,7 +66,7 @@
               <h1>Make room for your words.</h1>
               <p>Write freely. Keep the edits that sound like you.</p>
             </div>
-            <span class="badge">AI not connected</span>
+            <span class="badge" id="ai-badge">Local AI · free</span>
           </div>
           <div class="document">
             <div class="document-tools">
@@ -92,6 +92,34 @@
               ><button id="download" class="quiet">Download text</button>
             </div>
           </div>
+          <div class="rewrite-actions">
+            <button id="rewrite">Rewrite in my voice</button
+            ><button id="connect-ai" class="quiet">Check connection</button
+            ><span id="ai-status" role="status"
+              >Uses Qwen3.5 2B on this computer.</span
+            >
+          </div>
+          <section
+            id="rewrite-panel"
+            class="rewrite-panel"
+            hidden
+            aria-labelledby="rewrite-heading"
+          >
+            <div class="section-head">
+              <h2 id="rewrite-heading">Suggested rewrite</h2>
+              <button id="cancel-rewrite" class="quiet">Cancel</button>
+            </div>
+            <p id="evidence-used" class="fine"></p>
+            <pre id="rewrite-output" tabindex="0"></pre>
+            <div class="rewrite-actions">
+              <button id="use-rewrite" disabled>Use this rewrite</button
+              ><button id="discard-rewrite" class="quiet">Discard</button>
+            </div>
+            <p class="fine">
+              Your original stays untouched until you accept. Check that the
+              facts and meaning are right.
+            </p>
+          </section>
           <div class="edit-save">
             <div>
               <h2>Keep a version to learn from</h2>
@@ -111,16 +139,18 @@
             placeholder="e.g. I prefer shorter openings and fewer exclamation marks."
           /><button id="learn" disabled>Save edit & learn</button>
           <p class="fine">
-            Edits become saved examples and measurable style signals. A model
-            connection comes later.
+            Saved edits guide future rewrites. After accepting a rewrite, edit
+            it and save the changes you prefer.
           </p>
           <details class="ai-info">
             <summary>About AI drafting and research</summary>
             <p>
-              AI is not connected yet. This version stores your samples,
-              measures writing patterns, and keeps your before-and-after edits.
-              It does not generate or research content. Your saved profile and
-              edits can guide a model when you connect one.
+              Rewrites run through Ollama on this computer, without an API key
+              or subscription. Relevant samples, preferences, and saved
+              revisions guide each request. This improves the examples the model
+              sees; it does not retrain its weights. Research and web browsing
+              are not included. Keep Ollama running. If your browser asks for
+              local-network access, allow it for this app.
             </p>
           </details>
         </section>
@@ -185,9 +215,7 @@
           rows="5"
           placeholder="Keep it direct. Avoid ‘delve’. Fix typos without making me sound formal."
         ></textarea>
-        <p class="fine">
-          Saved with your profile. AI will use these when connected.
-        </p>
+        <p class="fine">Used by your local model when rewriting.</p>
         <hr />
         <h3>How learning works</h3>
         <p class="fine">
@@ -196,7 +224,7 @@
         </p>
       </aside>
     </div>
-    <script>
+    <script type="module">
       /* APP_SCRIPT */
     </script>
   </body>

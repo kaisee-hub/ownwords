@@ -43,7 +43,7 @@ const draft = {
 };
 const state = { samples: [], drafts: [draft], edits: [], preferences: "" };
 test("existing long preferences remain readable", () => {
-  assert.equal(validState({ ...state, preferences: 'a'.repeat(25000) }), true);
+  assert.equal(validState({ ...state, preferences: "a".repeat(25000) }), true);
 });
 test("backup accepts supported workspace and rejects injected IDs and duplicate records", () => {
   assert.equal(validState(state), true);

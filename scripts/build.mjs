@@ -9,5 +9,6 @@ await rm("docs", { recursive: true, force: true });
 await mkdir("docs", { recursive: true });
 await writeFile("docs/index.html", page);
 await cp("public", "docs", { recursive: true });
+await cp("ui/voice-ai.js", "docs/voice-ai.js");
 await writeFile("docs/.nojekyll", "");
 console.log("Built Ownwords");
