@@ -92,11 +92,21 @@
               ><button id="download" class="quiet">Download text</button>
             </div>
           </div>
+          <div class="model-choice">
+            <label for="ai-model">Local writing model</label
+            ><select id="ai-model">
+              <option value="auto">Automatic · prefer Qwen3.5 2B</option>
+              <option value="qwen3:1.7b">Qwen3 1.7B · already installed</option>
+              <option value="qwen3.5:2b-q4_K_M">
+                Qwen3.5 2B · requires download
+              </option>
+            </select>
+          </div>
           <div class="rewrite-actions">
             <button id="rewrite">Rewrite in my voice</button
             ><button id="connect-ai" class="quiet">Check connection</button
             ><span id="ai-status" role="status"
-              >Uses Qwen3.5 2B on this computer.</span
+              >Uses an installed model on this computer.</span
             >
           </div>
           <section

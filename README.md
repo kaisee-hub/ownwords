@@ -26,6 +26,8 @@ On supported browsers, use **Install app** or the browser's install menu. This o
 
 ## Local AI setup
 
+**Automatic** uses an installed Qwen3.5 2B model first, then the existing Qwen3 1.7B model if available. You can choose either family explicitly in the editor. The selected model is shown beside the draft; no cloud fallback exists. Model choice is saved with your workspace. The smaller model uses a simpler prompt to help it follow your style examples and revision notes.
+
 Install [Ollama](https://ollama.com/download/windows), then download the smaller 4-bit `qwen3.5:2b-q4_K_M` using `ollama pull qwen3.5:2b-q4_K_M` or `node scripts/pull-model.mjs` while Ollama is running. No account, API key, subscription, or cloud inference is needed.
 
 For the hosted app, allow its exact origin in Ollama before restarting Ollama. On Windows PowerShell:

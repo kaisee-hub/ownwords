@@ -14,6 +14,29 @@ const draft = {
   text: "I would like to inform you that the meeting is at 3pm.",
   mode: "Everyday",
 };
+test("the already installed model receives a simpler voice prompt with saved feedback", () => {
+  const r = buildRewriteRequest(
+    {
+      ...workspace,
+      edits: [
+        {
+          before: "Kindly attend.",
+          after: "Be there.",
+          note: "Use normal words.",
+          mode: "Everyday",
+        },
+      ],
+    },
+    draft,
+    "qwen3:1.7b",
+  );
+  assert.equal(r.model, "qwen3:1.7b");
+  assert.match(r.messages[1].content, /Preferred: Be there\./);
+  assert.match(r.messages[1].content, /Use normal words/);
+  assert.throws(() =>
+    buildRewriteRequest(workspace, draft, "paid-cloud-model"),
+  );
+});
 test("rewrites use the local model and include author evidence", () => {
   const r = buildRewriteRequest(workspace, draft);
   assert.equal(r.model, "qwen3.5:2b-q4_K_M");

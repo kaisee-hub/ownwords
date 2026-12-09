@@ -691,6 +691,30 @@ hr {
   content: "Your rewrite will appear here as it is written.";
   color: var(--muted);
 }
+.model-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+.model-choice label {
+  margin: 0;
+  white-space: nowrap;
+}
+.model-choice select {
+  font-size: 0.875rem;
+  max-width: 320px;
+}
+@media (max-width: 600px) {
+  .model-choice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .model-choice select {
+    max-width: none;
+  }
+}
 
     </style>
   </head>
@@ -772,11 +796,21 @@ hr {
               ><button id="download" class="quiet">Download text</button>
             </div>
           </div>
+          <div class="model-choice">
+            <label for="ai-model">Local writing model</label
+            ><select id="ai-model">
+              <option value="auto">Automatic · prefer Qwen3.5 2B</option>
+              <option value="qwen3:1.7b">Qwen3 1.7B · already installed</option>
+              <option value="qwen3.5:2b-q4_K_M">
+                Qwen3.5 2B · requires download
+              </option>
+            </select>
+          </div>
           <div class="rewrite-actions">
             <button id="rewrite">Rewrite in my voice</button
             ><button id="connect-ai" class="quiet">Check connection</button
             ><span id="ai-status" role="status"
-              >Uses Qwen3.5 2B on this computer.</span
+              >Uses an installed model on this computer.</span
             >
           </div>
           <section
@@ -908,12 +942,13 @@ hr {
       "use strict";
 import {
   MODEL,
+  modelLabel,
   COMPATIBLE_MODELS,
   OLLAMA_URL,
   buildRewriteRequest,
   readRewrite,
   selectEvidence,
-} from "./voice-ai.js";
+} from "./voice-ai-fff6c40f4ae2.js";
 const $ = (id) => document.getElementById(id);
 const esc = (value) =>
   String(value ?? "").replace(
@@ -1053,6 +1088,7 @@ function render() {
   renderDraft();
   renderProfile();
   $("preferences").value = state.preferences;
+  $("ai-model").value = state.aiModel || "auto";
 }
 function renderLists() {
   $("draft-count").textContent = state.drafts.length;
@@ -1406,6 +1442,13 @@ $("preferences").addEventListener("input", () => {
   state.preferences = $("preferences").value;
   changed();
 });
+$("ai-model").addEventListener("change", () => {
+  state.aiModel = $("ai-model").value;
+  changed();
+  $("ai-badge").textContent = "Local AI · free";
+  $("ai-status").textContent =
+    "Model selection saved. Check connection or start a rewrite.";
+});
 $("new").onclick = () => {
   const d = makeDraft();
   state.drafts.push(d);
@@ -1618,15 +1661,23 @@ async function checkModel() {
       "Ollama is running but could not list models. Restart Ollama and retry.",
     );
   const data = await response.json();
-  const installedModel = COMPATIBLE_MODELS.find((name) =>
+  const preferred = $("ai-model").value;
+  const candidates =
+    preferred === "auto"
+      ? COMPATIBLE_MODELS
+      : preferred === "qwen3.5:2b-q4_K_M"
+        ? COMPATIBLE_MODELS.slice(0, 2)
+        : [preferred];
+  const installedModel = candidates.find((name) =>
     data.models?.some((m) => (m.name || m.model) === name),
   );
   if (!installedModel)
     throw new Error(
-      "Ollama is connected, but Qwen3.5 2B is not installed yet. Wait for the model download to finish.",
+      "Ollama is connected, but the selected model is not installed yet. Choose Automatic to use an available model, or wait for the download.",
     );
-  $("ai-status").textContent = "Qwen3.5 2B is ready on this computer.";
-  $("ai-badge").textContent = "Local AI ready";
+  $("ai-status").textContent =
+    modelLabel(installedModel) + " is ready on this computer.";
+  $("ai-badge").textContent = modelLabel(installedModel) + " · local";
   return installedModel;
 }
 $("connect-ai").onclick = async () => {
@@ -1646,9 +1697,15 @@ $("rewrite").onclick = async () => {
   const draft = current(),
     original = draft.text,
     originalMode = draft.mode;
+  const voiceSnapshot = {
+    samples: state.samples.slice(),
+    edits: state.edits.slice(),
+    preferences: state.preferences,
+  };
+  const draftSnapshot = { text: original, mode: originalMode };
   let request;
   try {
-    request = buildRewriteRequest(state, draft);
+    request = buildRewriteRequest(voiceSnapshot, draftSnapshot);
   } catch (error) {
     notify(error.message, true);
     return;
@@ -1663,16 +1720,19 @@ $("rewrite").onclick = async () => {
   $("cancel-rewrite").hidden = false;
   $("ai-status").textContent = "Checking local Ollama…";
   try {
-    request.model = await checkModel();
+    const selectedModel = await checkModel();
+    request = buildRewriteRequest(voiceSnapshot, draftSnapshot, selectedModel);
     if (controller.signal.aborted)
       throw new DOMException("Cancelled", "AbortError");
-    const evidence = selectEvidence(state, draft);
+    const evidence = selectEvidence(voiceSnapshot, draftSnapshot);
     $("evidence-used").textContent =
       "Using " +
       evidence.samples.length +
       " writing samples and " +
       evidence.edits.length +
-      " saved revisions, plus your style preferences. Runs only on this computer.";
+      " saved revisions, plus your style preferences. " +
+      modelLabel(selectedModel) +
+      " runs only on this computer.";
     $("ai-status").textContent =
       "Rewriting locally… this computer may take a few minutes.";
     const timeout = setTimeout(() => controller.abort("timeout"), 600000);

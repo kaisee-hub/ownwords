@@ -678,3 +678,27 @@ hr {
   content: "Your rewrite will appear here as it is written.";
   color: var(--muted);
 }
+.model-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+.model-choice label {
+  margin: 0;
+  white-space: nowrap;
+}
+.model-choice select {
+  font-size: 0.875rem;
+  max-width: 320px;
+}
+@media (max-width: 600px) {
+  .model-choice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .model-choice select {
+    max-width: none;
+  }
+}
