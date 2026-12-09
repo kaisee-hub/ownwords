@@ -1,0 +1,12 @@
+{
+  "colors": {
+    "background": "#f3f5f5",
+    "surface": "#ffffff",
+    "ink": "#202d29",
+    "muted": "#586760",
+    "accent": "#1d634b",
+    "border": "#d8e0dc"
+  },
+  "spacing": [8, 12, 16, 24, 32],
+  "mode": "operate"
+}

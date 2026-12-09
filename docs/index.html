@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1d634b" />
+    <meta
+      name="description"
+      content="A private, local-first writing studio that learns from your samples and edits."
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Ownwords — Your writing studio</title>
+    <style>
+      :root {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: #202d29;
+  background: #f3f5f5;
+  font-size: 16px;
+  --green: #1d634b;
+  --line: #d8e0dc;
+  --muted: #586760;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+.file-button {
+  border: 0;
+  background: var(--green);
+  color: white;
+  padding: 11px 17px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+button:hover,
+.file-button:hover {
+  background: #154b39;
+}
+button:disabled {
+  background: #e0e7e3;
+  color: #59665e;
+  cursor: not-allowed;
+}
+.quiet {
+  background: transparent;
+  color: var(--muted);
+  padding: 8px;
+}
+.quiet:hover {
+  background: #e8efeb;
+  color: #202d29;
+}
+.secondary {
+  background: #e8efeb;
+  color: #204d3b;
+}
+.secondary:hover {
+  background: #dbe8e0;
+}
+:focus-visible {
+  outline: 3px solid #31866b;
+  outline-offset: 3px;
+}
+::selection {
+  background: #c6e6d7;
+}
+input,
+textarea,
+select {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: #202d29;
+  padding: 12px;
+  width: 100%;
+  caret-color: var(--green);
+}
+textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #68766e;
+}
+label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 18px 0 8px;
+}
+header {
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.brand {
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  color: var(--green);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.brand-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  align-self: flex-start;
+  margin-top: 7px;
+}
+.tagline {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+#sync {
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.layout {
+  display: grid;
+  grid-template-columns: 224px minmax(380px, 1fr) 300px;
+  min-height: calc(100vh - 80px);
+  max-width: 1800px;
+  margin: auto;
+}
+.library {
+  border-right: 1px solid var(--line);
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  background: #f9fbfa;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+h3 {
+  font-size: 0.95rem;
+}
+nav {
+  display: grid;
+  gap: 5px;
+  margin: 26px 0;
+}
+.tab {
+  display: flex;
+  justify-content: space-between;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-weight: 500;
+}
+.tab:hover,
+.tab.active {
+  background: #e4eee8;
+  color: var(--green);
+}
+.tab span {
+  font-variant-numeric: tabular-nums;
+}
+.library-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.09em;
+  margin: 16px 8px 12px;
+}
+.draft-link {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+.draft-link.selected {
+  color: var(--green);
+  background: #e4eee8;
+}
+.library-bottom {
+  margin-top: auto;
+  padding: 64px 8px 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.library-bottom strong {
+  color: #34473d;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}
+main {
+  padding: 38px 40px 60px;
+  min-width: 0;
+}
+.view {
+  max-width: 850px;
+  margin: auto;
+}
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+h1 {
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  margin: 0 0 10px;
+  line-height: 1.2;
+}
+.page-heading p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+}
+.badge {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  padding: 7px 9px;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.document {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.document-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 24px;
+  border-bottom: 1px solid #e9eeeb;
+}
+.document-tools label {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.document-tools select {
+  width: auto;
+  font-size: 0.875rem;
+  padding: 5px 25px 5px 8px;
+}
+.document-tools span {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+#title {
+  font-family: Georgia, serif;
+  font-size: 2rem;
+  border: 0;
+  border-radius: 0;
+  padding: 32px 32px 12px;
+}
+#editor {
+  border: 0;
+  border-radius: 0;
+  min-height: 350px;
+  padding: 10px 32px 32px;
+  font-size: 1.05rem;
+  resize: vertical;
+  line-height: 1.85;
+}
+.document-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-top: 1px solid #e9eeeb;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.edit-save {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 28px;
+}
+.edit-save p {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 7px 0;
+}
+.edit-save button {
+  flex-shrink: 0;
+}
+#learn {
+  margin-top: 14px;
+}
+.fine {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+.profile {
+  background: #fff;
+  border-left: 1px solid var(--line);
+  padding: 30px 24px;
+}
+.profile .section-head {
+  display: block;
+}
+.small-label {
+  font-size: 0.8rem;
+  display: block;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.profile-empty {
+  margin-top: 32px;
+  line-height: 1.7;
+}
+.profile-empty h3 {
+  font-family: Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+.signal {
+  padding: 17px 0;
+  border-bottom: 1px solid #e7ece9;
+}
+.signal span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 5px;
+}
+.signal strong {
+  font-size: 1rem;
+  font-weight: 550;
+}
+.signal p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 28px 0;
+}
+.ai-info {
+  margin-top: 26px;
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.ai-info summary {
+  cursor: pointer;
+}
+.upload {
+  background: #eaf1ed;
+  border: 1px dashed #a7bfb1;
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 26px;
+}
+.upload p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.file-button {
+  display: inline-block;
+  margin: 4px 0;
+}
+#files {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  position: absolute;
+}
+#files:focus-visible + .fine {
+  outline: 2px solid var(--green);
+}
+#add-sample {
+  margin-top: 16px;
+}
+.entry {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+.entry-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.entry h3 {
+  margin: 0;
+}
+.entry p {
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.entry .meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.entry details {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.entry summary {
+  cursor: pointer;
+}
+.empty {
+  padding: 40px 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.revision {
+  background: white;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.revision strong {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+#notice {
+  padding: 12px 32px;
+  background: #e4eee8;
+  color: #254c3b;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+#notice.error {
+  background: #f9e9e5;
+  color: #8b3524;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+::-webkit-scrollbar {
+  width: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: #b3c4ba;
+  border-radius: 7px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (min-width: 1600px) {
+  main {
+    padding-left: 70px;
+    padding-right: 70px;
+  }
+}
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 190px minmax(340px, 1fr) 260px;
+  }
+  main {
+    padding: 30px 24px;
+  }
+  .profile {
+    padding: 28px 20px;
+  }
+  .page-heading {
+    display: block;
+  }
+  .badge {
+    display: inline-block;
+    margin-top: 12px;
+  }
+  .edit-save {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 950px) {
+  .layout {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .profile {
+    grid-column: 2;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .library {
+    grid-row: 1 / 3;
+  }
+  .tagline {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    padding: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  #sync {
+    font-size: 0.75rem;
+  }
+  .brand {
+    font-size: 1.3rem;
+  }
+  header .quiet {
+    font-size: 0.75rem;
+  }
+  .layout {
+    display: block;
+  }
+  .library {
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  nav {
+    display: flex;
+    margin: 12px 0 0;
+    gap: 4px;
+  }
+  .tab {
+    font-size: 0.8rem;
+    padding: 10px 8px;
+    gap: 8px;
+    flex: 1;
+  }
+  .library-label,
+  .library-bottom {
+    display: none;
+  }
+  #draft-list {
+    display: flex;
+    overflow: auto;
+    gap: 8px;
+    margin-top: 12px;
+    max-height: 90px;
+  }
+  .draft-row {
+    min-width: 160px;
+    max-width: 210px;
+  }
+  main {
+    padding: 28px 16px;
+  }
+  .profile {
+    padding: 28px 20px;
+  }
+  h1 {
+    font-size: 1.5rem;
+  }
+  .document-tools {
+    padding: 12px;
+    gap: 5px;
+  }
+  .document-tools label {
+    font-size: 0.8rem;
+  }
+  #title {
+    font-size: 1.7rem;
+    padding: 24px 20px 12px;
+  }
+  #editor {
+    padding: 10px 20px 24px;
+    min-height: 320px;
+  }
+  .document-footer {
+    padding: 10px 12px;
+  }
+  .document-footer span {
+    font-size: 0.75rem;
+  }
+  #notice {
+    padding: 12px 16px;
+  }
+}
+
+.draft-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.draft-row .draft-link {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.remove-draft {
+  font-size: 0.75rem;
+  opacity: 1;
+}
+.draft-row:hover .remove-draft,
+.remove-draft:focus-visible {
+  opacity: 1;
+}
+.notes {
+  padding-left: 18px;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.learning-heading {
+  margin-top: 28px;
+}
+.profile .signal:last-child {
+  border-bottom: 0;
+}
+.file-button {
+  margin-top: 8px;
+}
+
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        >Ownwords<span class="brand-mark" aria-hidden="true"></span></a
+      ><span class="tagline">A little more like you.</span
+      ><span id="sync" role="status">Opening your workspace…</span
+      ><button id="install" class="quiet" hidden>Install app</button
+      ><button id="restore" class="quiet">Restore backup</button
+      ><input
+        type="file"
+        id="restore-file"
+        accept=".json,application/json"
+        class="sr-only"
+      /><button id="export" class="quiet">Export backup</button>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <div class="layout">
+      <aside class="library">
+        <div class="section-head">
+          <h2>Your library</h2>
+          <button id="new" class="quiet">New draft</button>
+        </div>
+        <nav aria-label="Workspace sections">
+          <button class="tab active" data-tab="write">
+            Writing desk <span id="draft-count">0</span></button
+          ><button class="tab" data-tab="samples">
+            Writing samples <span id="sample-count">0</span></button
+          ><button class="tab" data-tab="learning">
+            Your edits <span id="edit-count">0</span>
+          </button>
+        </nav>
+        <div class="library-label">DRAFTS</div>
+        <div id="draft-list"></div>
+        <div class="library-bottom">
+          <strong>Your voice stays yours.</strong>
+          <p>Saved in this browser. Export backups to keep a copy.</p>
+          <a
+            href="/signin-with-chatgpt?return_to=/"
+            target="_top"
+            id="signin"
+            hidden
+            >Sign in to save</a
+          >
+        </div>
+      </aside>
+      <main>
+        <section id="write" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Make room for your words.</h1>
+              <p>Write freely. Keep the edits that sound like you.</p>
+            </div>
+            <span class="badge">AI not connected</span>
+          </div>
+          <div class="document">
+            <div class="document-tools">
+              <label for="mode">Writing style</label
+              ><select id="mode">
+                <option>Everyday</option>
+                <option>Professional</option>
+                <option>Long-form</option></select
+              ><span id="word-count">0 words</span>
+            </div>
+            <label class="sr-only" for="title">Draft title</label
+            ><input
+              id="title"
+              placeholder="Untitled draft"
+              maxlength="160"
+            /><label class="sr-only" for="editor">Your draft</label
+            ><textarea
+              id="editor"
+              placeholder="Start with a thought. Paste a rough draft. Write it your way."
+            ></textarea>
+            <div class="document-footer">
+              <span id="draft-status">Autosaves as you write</span
+              ><button id="download" class="quiet">Download text</button>
+            </div>
+          </div>
+          <div class="edit-save">
+            <div>
+              <h2>Keep a version to learn from</h2>
+              <p id="baseline-hint">
+                Save a starting version, then revise it in the editor.
+              </p>
+            </div>
+            <button id="baseline" class="secondary">
+              Set starting version
+            </button>
+          </div>
+          <label for="edit-note"
+            >What did you change, and why?
+            <span class="optional">Optional</span></label
+          ><input
+            id="edit-note"
+            placeholder="e.g. I prefer shorter openings and fewer exclamation marks."
+          /><button id="learn" disabled>Save edit & learn</button>
+          <p class="fine">
+            Edits become saved examples and measurable style signals. A model
+            connection comes later.
+          </p>
+          <details class="ai-info">
+            <summary>About AI drafting and research</summary>
+            <p>
+              AI is not connected yet. This version stores your samples,
+              measures writing patterns, and keeps your before-and-after edits.
+              It does not generate or research content. Your saved profile and
+              edits can guide a model when you connect one.
+            </p>
+          </details>
+        </section>
+        <section id="samples" class="view" hidden>
+          <div class="page-heading">
+            <div>
+              <h1>A voice starts with examples.</h1>
+              <p>Add writing that you wrote yourself and still like.</p>
+            </div>
+          </div>
+          <div class="upload">
+            <h2>Bring your writing in</h2>
+            <p>
+              Upload .txt or .md files, up to 200 KB each. You can select
+              several at once.
+            </p>
+            <button id="choose-files">Choose files</button
+            ><input
+              id="files"
+              type="file"
+              accept=".txt,.md,text/plain,text/markdown"
+              multiple
+            />
+            <p class="fine">PDF and Word support can be added later.</p>
+          </div>
+          <label for="sample-title">Sample title</label
+          ><input
+            id="sample-title"
+            maxlength="160"
+            placeholder="An email, a post, a favourite paragraph…"
+          /><label for="sample-text">Or paste your writing</label
+          ><textarea
+            id="sample-text"
+            rows="7"
+            placeholder="Paste your own writing here."
+          ></textarea
+          ><button id="add-sample">Add sample</button>
+          <div id="sample-list"></div>
+        </section>
+        <section id="learning" class="view" hidden>
+          <div class="page-heading">
+            <div>
+              <h1>The changes that make it yours.</h1>
+              <p>Your saved revisions, with the reasoning behind them.</p>
+            </div>
+          </div>
+          <div id="edit-list"></div>
+        </section>
+      </main>
+      <aside class="profile">
+        <div class="section-head">
+          <h2>Your voice</h2>
+          <span class="small-label">From your writing</span>
+        </div>
+        <div id="profile-content"></div>
+        <hr />
+        <label for="preferences">Your style preferences</label>
+        <p class="fine">Tell future drafts what to keep or avoid.</p>
+        <textarea
+          id="preferences"
+          maxlength="20000"
+          rows="5"
+          placeholder="Keep it direct. Avoid ‘delve’. Fix typos without making me sound formal."
+        ></textarea>
+        <p class="fine">
+          Saved with your profile. AI will use these when connected.
+        </p>
+        <hr />
+        <h3>How learning works</h3>
+        <p class="fine">
+          Samples describe your habits. Saved revisions show what you prefer.
+          Nothing is silently added as a writing sample.
+        </p>
+      </aside>
+    </div>
+    <script>
+      "use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const words = (t) => t.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu) || [];
+const makeDraft = () => ({
+  id: crypto.randomUUID(),
+  title: "",
+  text: "",
+  mode: "Everyday",
+  baseline: null,
+  note: "",
+  updated: Date.now(),
+});
+let state = { samples: [], drafts: [makeDraft()], edits: [], preferences: "" },
+  active = state.drafts[0].id;
+let db,
+  revision = 0,
+  ready = false,
+  dirty = false,
+  saving = false,
+  timer,
+  blocked = false,
+  undoAction = null;
+const current = () => state.drafts.find((d) => d.id === active);
+function notify(text, error = false) {
+  $("notice").hidden = false;
+  $("notice").classList.toggle("error", error);
+  $("notice").textContent = text;
+  undoAction = null;
+}
+function notifyUndo(text, action) {
+  notify(text);
+  undoAction = action;
+  const b = document.createElement("button");
+  b.className = "quiet";
+  b.textContent = "Undo";
+  b.onclick = () => {
+    const a = undoAction;
+    undoAction = null;
+    if (a) {
+      a();
+      changed();
+      render();
+      notify("Restored.");
+    }
+  };
+  $("notice").append(" ", b);
+}
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open("ownwords-studio", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("workspace");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.onblocked = () =>
+      reject(new Error("Close other Ownwords tabs and reopen this page."));
+  });
+}
+function readDB() {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("workspace", "readonly"),
+      r = t.objectStore("workspace").get("main");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function writeDB(snapshot) {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("workspace", "readwrite"),
+      store = t.objectStore("workspace"),
+      r = store.get("main");
+    let next;
+    r.onsuccess = () => {
+      if ((r.result?.revision || 0) !== revision) {
+        blocked = true;
+        t.abort();
+        return;
+      }
+      next = revision + 1;
+      store.put({ state: snapshot, revision: next }, "main");
+    };
+    t.oncomplete = () => resolve(next);
+    t.onabort = () =>
+      reject(
+        new Error(
+          blocked
+            ? "Another tab has newer changes. Export your work before reloading."
+            : "Your writing could not be saved. Export a backup before closing.",
+        ),
+      );
+    t.onerror = () => reject(t.error);
+  });
+}
+function changed() {
+  dirty = true;
+  $("sync").textContent = "Unsaved changes";
+  clearTimeout(timer);
+  timer = setTimeout(save, 450);
+}
+async function save() {
+  if (!ready || saving || !dirty || blocked) return;
+  const snapshot = structuredClone(state);
+  dirty = false;
+  saving = true;
+  $("sync").textContent = "Saving on this device…";
+  try {
+    revision = await writeDB(snapshot);
+    $("sync").textContent = "Saved on this device";
+    $("draft-status").textContent = "Saved on this device";
+  } catch (e) {
+    dirty = true;
+    notify(
+      e.message || "Storage is full. Export your writing before closing.",
+      true,
+    );
+    $("sync").textContent = "Not saved — export a backup";
+  } finally {
+    saving = false;
+    if (dirty && !blocked) timer = setTimeout(save, 2000);
+  }
+}
+function switchTab(name) {
+  document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== name));
+  document.querySelectorAll(".tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === name);
+    b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false");
+  });
+}
+function render() {
+  renderLists();
+  renderDraft();
+  renderProfile();
+  $("preferences").value = state.preferences;
+}
+function renderLists() {
+  $("draft-count").textContent = state.drafts.length;
+  $("sample-count").textContent = state.samples.length;
+  $("edit-count").textContent = state.edits.length;
+  $("draft-list").innerHTML = state.drafts
+    .map(
+      (d) =>
+        '<div class="draft-row"><button class="draft-link ' +
+        (d.id === active ? "selected" : "") +
+        '" data-open="' +
+        d.id +
+        '">' +
+        esc(d.title || "Untitled draft") +
+        '</button><button class="quiet remove-draft" data-delete-draft="' +
+        d.id +
+        '" aria-label="Delete ' +
+        esc(d.title || "untitled draft") +
+        '">Delete</button></div>',
+    )
+    .join("");
+  $("sample-list").innerHTML = state.samples.length
+    ? state.samples
+        .map(
+          (s) =>
+            '<article class="entry"><div class="entry-head"><h3>' +
+            esc(s.title) +
+            '</h3><button class="quiet" data-delete-sample="' +
+            s.id +
+            '">Remove</button></div><p class="meta">' +
+            words(s.text).length +
+            " words · " +
+            new Date(s.created).toLocaleDateString() +
+            "</p><details><summary>Read sample</summary><p>" +
+            esc(s.text) +
+            "</p></details></article>",
+        )
+        .join("")
+    : '<p class="empty">No samples yet. Start with an email, a post, or a paragraph that sounds like you.</p>';
+  $("edit-list").innerHTML = state.edits.length
+    ? [...state.edits]
+        .reverse()
+        .map(
+          (e) =>
+            '<article class="entry"><div class="entry-head"><h3>' +
+            esc(e.title || "Untitled draft") +
+            '</h3><button class="quiet" data-delete-edit="' +
+            e.id +
+            '">Remove</button></div><p class="meta">' +
+            esc(e.mode) +
+            " · " +
+            new Date(e.created).toLocaleDateString() +
+            "</p>" +
+            (e.note ? "<p>" + esc(e.note) + "</p>" : "") +
+            '<div class="revision"><strong>BEFORE</strong><p>' +
+            esc(e.before) +
+            "</p><strong>YOUR REVISION</strong><p>" +
+            esc(e.after) +
+            "</p></div></article>",
+        )
+        .join("")
+    : '<p class="empty">No saved edits yet. Set a starting version in the editor, revise it, then save the edit.</p>';
+}
+function renderDraft() {
+  const d = current();
+  if (!d) return;
+  $("title").value = d.title;
+  $("editor").value = d.text;
+  $("mode").value = d.mode;
+  $("edit-note").value = d.note || "";
+  updateDraftInfo();
+}
+function updateDraftInfo() {
+  const d = current();
+  $("word-count").textContent = words(d.text).length + " words";
+  $("baseline-hint").textContent =
+    d.baseline === null
+      ? "Save a starting version, then revise it in the editor."
+      : "Starting version saved (" +
+        words(d.baseline).length +
+        " words). Make your changes, then save the edit.";
+  $("baseline").textContent =
+    d.baseline === null ? "Set starting version" : "Reset starting version";
+  $("baseline").disabled = !d.text.trim();
+  $("learn").disabled =
+    d.baseline === null || d.baseline === d.text || !d.text.trim();
+}
+function analyse(text) {
+  const w = words(text);
+  const sentences = text.split(/[.!?]+(?:\s|$)/).filter((s) => words(s).length);
+  const paragraphs = text.split(/\n\s*\n/).filter((s) => s.trim());
+  return {
+    words: w.length,
+    sentences: sentences.length,
+    paragraphs: paragraphs.length,
+    commas: (text.match(/,/g) || []).length,
+    exclamations: (text.match(/!/g) || []).length,
+    contractions: w.filter((x) => /['’]/.test(x)).length,
+    frequencies: w.reduce((m, x) => {
+      x = x.toLocaleLowerCase();
+      m[x] = (m[x] || 0) + 1;
+      return m;
+    }, Object.create(null)),
+  };
+}
+function renderProfile() {
+  const text = state.samples.map((s) => s.text).join("\n\n"),
+    a = analyse(text);
+  let html = "";
+  const signal = (label, value, note) =>
+    '<div class="signal"><span>' +
+    label +
+    "</span><strong>" +
+    esc(value) +
+    "</strong><p>" +
+    esc(note) +
+    "</p></div>";
+  if (!a.words)
+    html =
+      '<div class="profile-empty"><h3>Let your writing lead.</h3><p class="fine">Add a sample to start seeing your sentence rhythm, punctuation, and word choices.</p><button class="secondary" data-go-samples>Add your first sample</button></div>';
+  else {
+    html =
+      '<p class="fine">Based on ' +
+      state.samples.length +
+      " sample" +
+      (state.samples.length === 1 ? "" : "s") +
+      " · " +
+      a.words +
+      " words. " +
+      (a.words < 500
+        ? "Early observations; more varied samples will help."
+        : "Observed patterns, not a complete voice assessment.") +
+      "</p>";
+    html += signal(
+      "Sentence rhythm",
+      a.sentences
+        ? (a.words / a.sentences).toFixed(1) + " words per sentence"
+        : "Not enough sentence boundaries",
+      "Estimated from full stops, question marks, and exclamation marks.",
+    );
+    html += signal(
+      "Paragraph length",
+      a.paragraphs
+        ? (a.words / a.paragraphs).toFixed(1) + " words per paragraph"
+        : "No paragraphs",
+      "Paragraphs are separated by blank lines.",
+    );
+    html += signal(
+      "Punctuation",
+      ((a.commas / a.words) * 100).toFixed(1) + " commas per 100 words",
+      a.exclamations + " exclamation marks across your samples.",
+    );
+    html += signal(
+      "Contractions",
+      ((a.contractions / a.words) * 100).toFixed(1) + " per 100 words",
+      "Words with apostrophes, including possessives; an approximate signal.",
+    );
+    const stop = new Set(
+      "the a an and or but i you we they it to of in on for is are was be this that with my me your as at so have do not its".split(
+        " ",
+      ),
+    );
+    const top = Object.entries(a.frequencies)
+      .filter(([w]) => w.length > 2 && !stop.has(w))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([w]) => w);
+    if (top.length)
+      html += signal(
+        "Recurring words",
+        top.join(", "),
+        "These can reflect your topic as well as your style.",
+      );
+  }
+  if (state.edits.length) {
+    const deltas = state.edits.map((e) => {
+      const b = analyse(e.before),
+        c = analyse(e.after);
+      return {
+        length: c.words - b.words,
+        exc: c.exclamations - b.exclamations,
+      };
+    });
+    const short = deltas.filter((e) => e.length < 0).length;
+    const fewer = deltas.filter((e) => e.exc < 0).length;
+    html +=
+      '<h3 class="learning-heading">From your edits</h3><p class="fine">' +
+      state.edits.length +
+      " saved revision" +
+      (state.edits.length === 1 ? "" : "s") +
+      ". " +
+      short +
+      " shortened the wording; " +
+      fewer +
+      " reduced exclamation marks. These are observations, not rules.</p>";
+    const notes = state.edits.filter((e) => e.note).slice(-3);
+    if (notes.length)
+      html +=
+        '<ul class="notes">' +
+        notes.map((e) => "<li>" + esc(e.note) + "</li>").join("") +
+        "</ul>";
+  }
+  $("profile-content").innerHTML = html;
+}
+function addSamples(items) {
+  let count = 0;
+  for (const item of items) {
+    if (state.samples.some((s) => s.text === item.text)) continue;
+    state.samples.push({
+      id: crypto.randomUUID(),
+      ...item,
+      created: Date.now(),
+    });
+    count++;
+  }
+  if (count) {
+    changed();
+    renderLists();
+    renderProfile();
+    notify(
+      count +
+        " sample" +
+        (count === 1 ? "" : "s") +
+        " added. Your voice profile is updated.",
+    );
+  } else notify("Those samples are already in your library.");
+}
+function download(content, name, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function backup() {
+  download(
+    JSON.stringify(
+      {
+        format: "ownwords-backup",
+        version: 1,
+        exported: new Date().toISOString(),
+        state,
+      },
+      null,
+      2,
+    ),
+    "ownwords-backup-" + new Date().toISOString().slice(0, 10) + ".json",
+    "application/json",
+  );
+}
+function validState(s) {
+  const id = (x) => typeof x === "string" && /^[a-f0-9-]{36}$/i.test(x);
+  const unique = (xs) => new Set(xs.map((x) => x.id)).size === xs.length;
+  return (
+    s &&
+    typeof s.preferences === "string" &&
+    Array.isArray(s.samples) &&
+    Array.isArray(s.drafts) &&
+    s.drafts.length > 0 &&
+    Array.isArray(s.edits) &&
+    s.samples.every(
+      (x) =>
+        id(x.id) &&
+        typeof x.title === "string" &&
+        typeof x.text === "string" &&
+        Number.isFinite(x.created),
+    ) &&
+    s.drafts.every(
+      (x) =>
+        id(x.id) &&
+        typeof x.title === "string" &&
+        typeof x.text === "string" &&
+        ["Everyday", "Professional", "Long-form"].includes(x.mode) &&
+        (x.baseline === null || typeof x.baseline === "string") &&
+        (!x.note || typeof x.note === "string"),
+    ) &&
+    unique(s.samples) &&
+    unique(s.drafts) &&
+    unique(s.edits) &&
+    s.edits.every(
+      (x) =>
+        id(x.id) &&
+        typeof x.before === "string" &&
+        typeof x.after === "string" &&
+        typeof x.mode === "string" &&
+        Number.isFinite(x.created) &&
+        (!x.note || typeof x.note === "string"),
+    )
+  );
+}
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) switchTab(tab.dataset.tab);
+  if (e.target.closest("[data-go-samples]")) {
+    switchTab("samples");
+    $("sample-title").focus();
+  }
+  const open = e.target.closest("[data-open]");
+  if (open) {
+    active = open.dataset.open;
+    renderLists();
+    renderDraft();
+    switchTab("write");
+  }
+  const remove = e.target.closest(
+    "[data-delete-sample],[data-delete-edit],[data-delete-draft]",
+  );
+  if (remove) {
+    const kind = remove.dataset.deleteSample
+        ? "samples"
+        : remove.dataset.deleteEdit
+          ? "edits"
+          : "drafts",
+      id =
+        remove.dataset.deleteSample ||
+        remove.dataset.deleteEdit ||
+        remove.dataset.deleteDraft;
+    const index = state[kind].findIndex((x) => x.id === id);
+    const [item] = state[kind].splice(index, 1);
+    let placeholder = null;
+    if (kind === "drafts" && !state.drafts.length) {
+      placeholder = makeDraft();
+      state.drafts.push(placeholder);
+    }
+    if (!current()) active = state.drafts[0].id;
+    changed();
+    render();
+    notifyUndo("Removed from " + kind + ".", () => {
+      if (placeholder)
+        state.drafts = state.drafts.filter((d) => d.id !== placeholder.id);
+      state[kind].splice(index, 0, item);
+      if (!current()) active = state.drafts[0].id;
+    });
+  }
+});
+for (const [field, key] of [
+  ["title", "title"],
+  ["editor", "text"],
+  ["mode", "mode"],
+  ["edit-note", "note"],
+])
+  $(field).addEventListener(field === "mode" ? "change" : "input", () => {
+    current()[key] = $(field).value;
+    current().updated = Date.now();
+    changed();
+    updateDraftInfo();
+    if (key === "title") renderLists();
+  });
+$("preferences").addEventListener("input", () => {
+  state.preferences = $("preferences").value;
+  changed();
+});
+$("new").onclick = () => {
+  const d = makeDraft();
+  state.drafts.push(d);
+  active = d.id;
+  changed();
+  renderLists();
+  renderDraft();
+  switchTab("write");
+  $("title").focus();
+};
+$("baseline").onclick = () => {
+  const d = current();
+  if (!d.text.trim()) return;
+  const previous = d.baseline;
+  d.baseline = d.text;
+  changed();
+  updateDraftInfo();
+  notifyUndo("Starting version saved. Now revise the text above.", () => {
+    d.baseline = previous;
+  });
+};
+$("learn").onclick = () => {
+  const d = current();
+  if (d.baseline === null || d.baseline === d.text || !d.text.trim()) return;
+  state.edits.push({
+    id: crypto.randomUUID(),
+    draftId: d.id,
+    title: d.title,
+    mode: d.mode,
+    before: d.baseline,
+    after: d.text,
+    note: d.note.trim(),
+    created: Date.now(),
+  });
+  d.baseline = d.text;
+  d.note = "";
+  changed();
+  renderLists();
+  renderDraft();
+  renderProfile();
+  notify("Revision saved. Your voice profile now includes this edit.");
+};
+$("add-sample").onclick = () => {
+  const text = $("sample-text").value.trim();
+  if (!text) {
+    notify("Paste some writing before adding a sample.", true);
+    $("sample-text").focus();
+    return;
+  }
+  if (new TextEncoder().encode(text).length > 200000) {
+    notify("This sample is too large. Keep each sample under 200 KB.", true);
+    return;
+  }
+  addSamples([
+    { title: $("sample-title").value.trim() || "Pasted writing", text },
+  ]);
+  $("sample-text").value = "";
+  $("sample-title").value = "";
+};
+$("files").onchange = async () => {
+  const files = [...$("files").files];
+  const accepted = [],
+    errors = [];
+  $("files").disabled = true;
+  for (const f of files) {
+    if (!/\.(txt|md)$/i.test(f.name)) {
+      errors.push(f.name + ": choose a .txt or .md file.");
+      continue;
+    }
+    if (f.size > 200000) {
+      errors.push(f.name + ": exceeds 200 KB.");
+      continue;
+    }
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true })
+        .decode(await f.arrayBuffer())
+        .trim();
+      if (!text || text.includes("\0")) {
+        errors.push(f.name + ": empty or not a text file.");
+        continue;
+      }
+      accepted.push({ title: f.name.replace(/\.(txt|md)$/i, ""), text });
+    } catch {
+      errors.push(f.name + ": could not read UTF-8 text.");
+    }
+  }
+  if (accepted.length) addSamples(accepted);
+  if (errors.length)
+    notify(
+      (accepted.length ? "Valid files were added. " : "") + errors.join(" "),
+      true,
+    );
+  $("files").disabled = false;
+  $("files").value = "";
+};
+$("export").onclick = backup;
+$("choose-files").onclick = () => $("files").click();
+$("restore").onclick = () => $("restore-file").click();
+$("download").onclick = () => {
+  const d = current();
+  download(
+    d.text,
+    (d.title.trim() || "Untitled draft").replace(/[<>:"/\\|?*]/g, "-") + ".txt",
+    "text/plain;charset=utf-8",
+  );
+};
+$("restore-file").onchange = async () => {
+  const file = $("restore-file").files[0];
+  if (!file) return;
+  try {
+    if (file.size > 20000000) throw new Error("Backup exceeds 20 MB.");
+    const b = JSON.parse(await file.text());
+    if (
+      b.format !== "ownwords-backup" ||
+      b.version !== 1 ||
+      !validState(b.state)
+    )
+      throw new Error("This is not a supported Ownwords backup.");
+    backup();
+    state = b.state;
+    active = state.drafts[0].id;
+    blocked = false;
+    ready = true;
+    const latest = await readDB();
+    revision = latest?.revision || 0;
+    changed();
+    render();
+    notify(
+      "Backup restored. A backup of your previous workspace was downloaded first.",
+    );
+  } catch (e) {
+    notify(e.message || "Could not restore this backup.", true);
+  } finally {
+    $("restore-file").value = "";
+  }
+};
+window.addEventListener("beforeunload", (e) => {
+  if (dirty || saving) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) save();
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+    e.preventDefault();
+    save();
+  }
+});
+let installPrompt;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $("install").hidden = false;
+});
+$("install").onclick = async () => {
+  if (installPrompt) {
+    await installPrompt.prompt();
+    installPrompt = null;
+    $("install").hidden = true;
+  }
+};
+async function init() {
+  try {
+    db = await openDB();
+    const saved = await readDB();
+    if (saved) {
+      if (!validState(saved.state))
+        throw new Error("Saved workspace could not be read. Restore a backup.");
+      state = saved.state;
+      revision = saved.revision;
+      active = state.drafts[0].id;
+    }
+    ready = true;
+    $("sync").textContent = "Saved on this device";
+    render();
+    if (!saved) {
+      changed();
+      await save();
+    }
+  } catch (e) {
+    notify(
+      e.message ||
+        "Browser storage is unavailable. Export your work before closing.",
+      true,
+    );
+    $("sync").textContent = "Storage unavailable";
+    render();
+  }
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+// No writing content is sent over the network. AI integration is intentionally absent.
+init();
+
+    </script>
+  </body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1d634b" />
+    <meta
+      name="description"
+      content="A private, local-first writing studio that learns from your samples and edits."
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Ownwords — Your writing studio</title>
+    <style>
+      /* APP_STYLE */
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        >Ownwords<span class="brand-mark" aria-hidden="true"></span></a
+      ><span class="tagline">A little more like you.</span
+      ><span id="sync" role="status">Opening your workspace…</span
+      ><button id="install" class="quiet" hidden>Install app</button
+      ><button id="restore" class="quiet">Restore backup</button
+      ><input
+        type="file"
+        id="restore-file"
+        accept=".json,application/json"
+        class="sr-only"
+      /><button id="export" class="quiet">Export backup</button>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <div class="layout">
+      <aside class="library">
+        <div class="section-head">
+          <h2>Your library</h2>
+          <button id="new" class="quiet">New draft</button>
+        </div>
+        <nav aria-label="Workspace sections">
+          <button class="tab active" data-tab="write">
+            Writing desk <span id="draft-count">0</span></button
+          ><button class="tab" data-tab="samples">
+            Writing samples <span id="sample-count">0</span></button
+          ><button class="tab" data-tab="learning">
+            Your edits <span id="edit-count">0</span>
+          </button>
+        </nav>
+        <div class="library-label">DRAFTS</div>
+        <div id="draft-list"></div>
+        <div class="library-bottom">
+          <strong>Your voice stays yours.</strong>
+          <p>Saved in this browser. Export backups to keep a copy.</p>
+          <a
+            href="/signin-with-chatgpt?return_to=/"
+            target="_top"
+            id="signin"
+            hidden
+            >Sign in to save</a
+          >
+        </div>
+      </aside>
+      <main>
+        <section id="write" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Make room for your words.</h1>
+              <p>Write freely. Keep the edits that sound like you.</p>
+            </div>
+            <span class="badge">AI not connected</span>
+          </div>
+          <div class="document">
+            <div class="document-tools">
+              <label for="mode">Writing style</label
+              ><select id="mode">
+                <option>Everyday</option>
+                <option>Professional</option>
+                <option>Long-form</option></select
+              ><span id="word-count">0 words</span>
+            </div>
+            <label class="sr-only" for="title">Draft title</label
+            ><input
+              id="title"
+              placeholder="Untitled draft"
+              maxlength="160"
+            /><label class="sr-only" for="editor">Your draft</label
+            ><textarea
+              id="editor"
+              placeholder="Start with a thought. Paste a rough draft. Write it your way."
+            ></textarea>
+            <div class="document-footer">
+              <span id="draft-status">Autosaves as you write</span
+              ><button id="download" class="quiet">Download text</button>
+            </div>
+          </div>
+          <div class="edit-save">
+            <div>
+              <h2>Keep a version to learn from</h2>
+              <p id="baseline-hint">
+                Save a starting version, then revise it in the editor.
+              </p>
+            </div>
+            <button id="baseline" class="secondary">
+              Set starting version
+            </button>
+          </div>
+          <label for="edit-note"
+            >What did you change, and why?
+            <span class="optional">Optional</span></label
+          ><input
+            id="edit-note"
+            placeholder="e.g. I prefer shorter openings and fewer exclamation marks."
+          /><button id="learn" disabled>Save edit & learn</button>
+          <p class="fine">
+            Edits become saved examples and measurable style signals. A model
+            connection comes later.
+          </p>
+          <details class="ai-info">
+            <summary>About AI drafting and research</summary>
+            <p>
+              AI is not connected yet. This version stores your samples,
+              measures writing patterns, and keeps your before-and-after edits.
+              It does not generate or research content. Your saved profile and
+              edits can guide a model when you connect one.
+            </p>
+          </details>
+        </section>
+        <section id="samples" class="view" hidden>
+          <div class="page-heading">
+            <div>
+              <h1>A voice starts with examples.</h1>
+              <p>Add writing that you wrote yourself and still like.</p>
+            </div>
+          </div>
+          <div class="upload">
+            <h2>Bring your writing in</h2>
+            <p>
+              Upload .txt or .md files, up to 200 KB each. You can select
+              several at once.
+            </p>
+            <button id="choose-files">Choose files</button
+            ><input
+              id="files"
+              type="file"
+              accept=".txt,.md,text/plain,text/markdown"
+              multiple
+            />
+            <p class="fine">PDF and Word support can be added later.</p>
+          </div>
+          <label for="sample-title">Sample title</label
+          ><input
+            id="sample-title"
+            maxlength="160"
+            placeholder="An email, a post, a favourite paragraph…"
+          /><label for="sample-text">Or paste your writing</label
+          ><textarea
+            id="sample-text"
+            rows="7"
+            placeholder="Paste your own writing here."
+          ></textarea
+          ><button id="add-sample">Add sample</button>
+          <div id="sample-list"></div>
+        </section>
+        <section id="learning" class="view" hidden>
+          <div class="page-heading">
+            <div>
+              <h1>The changes that make it yours.</h1>
+              <p>Your saved revisions, with the reasoning behind them.</p>
+            </div>
+          </div>
+          <div id="edit-list"></div>
+        </section>
+      </main>
+      <aside class="profile">
+        <div class="section-head">
+          <h2>Your voice</h2>
+          <span class="small-label">From your writing</span>
+        </div>
+        <div id="profile-content"></div>
+        <hr />
+        <label for="preferences">Your style preferences</label>
+        <p class="fine">Tell future drafts what to keep or avoid.</p>
+        <textarea
+          id="preferences"
+          maxlength="20000"
+          rows="5"
+          placeholder="Keep it direct. Avoid ‘delve’. Fix typos without making me sound formal."
+        ></textarea>
+        <p class="fine">
+          Saved with your profile. AI will use these when connected.
+        </p>
+        <hr />
+        <h3>How learning works</h3>
+        <p class="fine">
+          Samples describe your habits. Saved revisions show what you prefer.
+          Nothing is silently added as a writing sample.
+        </p>
+      </aside>
+    </div>
+    <script>
+      /* APP_SCRIPT */
+    </script>
+  </body>
+</html>

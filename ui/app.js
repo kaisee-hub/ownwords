@@ -1,0 +1,689 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const words = (t) => t.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu) || [];
+const makeDraft = () => ({
+  id: crypto.randomUUID(),
+  title: "",
+  text: "",
+  mode: "Everyday",
+  baseline: null,
+  note: "",
+  updated: Date.now(),
+});
+let state = { samples: [], drafts: [makeDraft()], edits: [], preferences: "" },
+  active = state.drafts[0].id;
+let db,
+  revision = 0,
+  ready = false,
+  dirty = false,
+  saving = false,
+  timer,
+  blocked = false,
+  undoAction = null;
+const current = () => state.drafts.find((d) => d.id === active);
+function notify(text, error = false) {
+  $("notice").hidden = false;
+  $("notice").classList.toggle("error", error);
+  $("notice").textContent = text;
+  undoAction = null;
+}
+function notifyUndo(text, action) {
+  notify(text);
+  undoAction = action;
+  const b = document.createElement("button");
+  b.className = "quiet";
+  b.textContent = "Undo";
+  b.onclick = () => {
+    const a = undoAction;
+    undoAction = null;
+    if (a) {
+      a();
+      changed();
+      render();
+      notify("Restored.");
+    }
+  };
+  $("notice").append(" ", b);
+}
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open("ownwords-studio", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("workspace");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.onblocked = () =>
+      reject(new Error("Close other Ownwords tabs and reopen this page."));
+  });
+}
+function readDB() {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("workspace", "readonly"),
+      r = t.objectStore("workspace").get("main");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function writeDB(snapshot) {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("workspace", "readwrite"),
+      store = t.objectStore("workspace"),
+      r = store.get("main");
+    let next;
+    r.onsuccess = () => {
+      if ((r.result?.revision || 0) !== revision) {
+        blocked = true;
+        t.abort();
+        return;
+      }
+      next = revision + 1;
+      store.put({ state: snapshot, revision: next }, "main");
+    };
+    t.oncomplete = () => resolve(next);
+    t.onabort = () =>
+      reject(
+        new Error(
+          blocked
+            ? "Another tab has newer changes. Export your work before reloading."
+            : "Your writing could not be saved. Export a backup before closing.",
+        ),
+      );
+    t.onerror = () => reject(t.error);
+  });
+}
+function changed() {
+  dirty = true;
+  $("sync").textContent = "Unsaved changes";
+  clearTimeout(timer);
+  timer = setTimeout(save, 450);
+}
+async function save() {
+  if (!ready || saving || !dirty || blocked) return;
+  const snapshot = structuredClone(state);
+  dirty = false;
+  saving = true;
+  $("sync").textContent = "Saving on this device…";
+  try {
+    revision = await writeDB(snapshot);
+    $("sync").textContent = "Saved on this device";
+    $("draft-status").textContent = "Saved on this device";
+  } catch (e) {
+    dirty = true;
+    notify(
+      e.message || "Storage is full. Export your writing before closing.",
+      true,
+    );
+    $("sync").textContent = "Not saved — export a backup";
+  } finally {
+    saving = false;
+    if (dirty && !blocked) timer = setTimeout(save, 2000);
+  }
+}
+function switchTab(name) {
+  document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== name));
+  document.querySelectorAll(".tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === name);
+    b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false");
+  });
+}
+function render() {
+  renderLists();
+  renderDraft();
+  renderProfile();
+  $("preferences").value = state.preferences;
+}
+function renderLists() {
+  $("draft-count").textContent = state.drafts.length;
+  $("sample-count").textContent = state.samples.length;
+  $("edit-count").textContent = state.edits.length;
+  $("draft-list").innerHTML = state.drafts
+    .map(
+      (d) =>
+        '<div class="draft-row"><button class="draft-link ' +
+        (d.id === active ? "selected" : "") +
+        '" data-open="' +
+        d.id +
+        '">' +
+        esc(d.title || "Untitled draft") +
+        '</button><button class="quiet remove-draft" data-delete-draft="' +
+        d.id +
+        '" aria-label="Delete ' +
+        esc(d.title || "untitled draft") +
+        '">Delete</button></div>',
+    )
+    .join("");
+  $("sample-list").innerHTML = state.samples.length
+    ? state.samples
+        .map(
+          (s) =>
+            '<article class="entry"><div class="entry-head"><h3>' +
+            esc(s.title) +
+            '</h3><button class="quiet" data-delete-sample="' +
+            s.id +
+            '">Remove</button></div><p class="meta">' +
+            words(s.text).length +
+            " words · " +
+            new Date(s.created).toLocaleDateString() +
+            "</p><details><summary>Read sample</summary><p>" +
+            esc(s.text) +
+            "</p></details></article>",
+        )
+        .join("")
+    : '<p class="empty">No samples yet. Start with an email, a post, or a paragraph that sounds like you.</p>';
+  $("edit-list").innerHTML = state.edits.length
+    ? [...state.edits]
+        .reverse()
+        .map(
+          (e) =>
+            '<article class="entry"><div class="entry-head"><h3>' +
+            esc(e.title || "Untitled draft") +
+            '</h3><button class="quiet" data-delete-edit="' +
+            e.id +
+            '">Remove</button></div><p class="meta">' +
+            esc(e.mode) +
+            " · " +
+            new Date(e.created).toLocaleDateString() +
+            "</p>" +
+            (e.note ? "<p>" + esc(e.note) + "</p>" : "") +
+            '<div class="revision"><strong>BEFORE</strong><p>' +
+            esc(e.before) +
+            "</p><strong>YOUR REVISION</strong><p>" +
+            esc(e.after) +
+            "</p></div></article>",
+        )
+        .join("")
+    : '<p class="empty">No saved edits yet. Set a starting version in the editor, revise it, then save the edit.</p>';
+}
+function renderDraft() {
+  const d = current();
+  if (!d) return;
+  $("title").value = d.title;
+  $("editor").value = d.text;
+  $("mode").value = d.mode;
+  $("edit-note").value = d.note || "";
+  updateDraftInfo();
+}
+function updateDraftInfo() {
+  const d = current();
+  $("word-count").textContent = words(d.text).length + " words";
+  $("baseline-hint").textContent =
+    d.baseline === null
+      ? "Save a starting version, then revise it in the editor."
+      : "Starting version saved (" +
+        words(d.baseline).length +
+        " words). Make your changes, then save the edit.";
+  $("baseline").textContent =
+    d.baseline === null ? "Set starting version" : "Reset starting version";
+  $("baseline").disabled = !d.text.trim();
+  $("learn").disabled =
+    d.baseline === null || d.baseline === d.text || !d.text.trim();
+}
+function analyse(text) {
+  const w = words(text);
+  const sentences = text.split(/[.!?]+(?:\s|$)/).filter((s) => words(s).length);
+  const paragraphs = text.split(/\n\s*\n/).filter((s) => s.trim());
+  return {
+    words: w.length,
+    sentences: sentences.length,
+    paragraphs: paragraphs.length,
+    commas: (text.match(/,/g) || []).length,
+    exclamations: (text.match(/!/g) || []).length,
+    contractions: w.filter((x) => /['’]/.test(x)).length,
+    frequencies: w.reduce((m, x) => {
+      x = x.toLocaleLowerCase();
+      m[x] = (m[x] || 0) + 1;
+      return m;
+    }, Object.create(null)),
+  };
+}
+function renderProfile() {
+  const text = state.samples.map((s) => s.text).join("\n\n"),
+    a = analyse(text);
+  let html = "";
+  const signal = (label, value, note) =>
+    '<div class="signal"><span>' +
+    label +
+    "</span><strong>" +
+    esc(value) +
+    "</strong><p>" +
+    esc(note) +
+    "</p></div>";
+  if (!a.words)
+    html =
+      '<div class="profile-empty"><h3>Let your writing lead.</h3><p class="fine">Add a sample to start seeing your sentence rhythm, punctuation, and word choices.</p><button class="secondary" data-go-samples>Add your first sample</button></div>';
+  else {
+    html =
+      '<p class="fine">Based on ' +
+      state.samples.length +
+      " sample" +
+      (state.samples.length === 1 ? "" : "s") +
+      " · " +
+      a.words +
+      " words. " +
+      (a.words < 500
+        ? "Early observations; more varied samples will help."
+        : "Observed patterns, not a complete voice assessment.") +
+      "</p>";
+    html += signal(
+      "Sentence rhythm",
+      a.sentences
+        ? (a.words / a.sentences).toFixed(1) + " words per sentence"
+        : "Not enough sentence boundaries",
+      "Estimated from full stops, question marks, and exclamation marks.",
+    );
+    html += signal(
+      "Paragraph length",
+      a.paragraphs
+        ? (a.words / a.paragraphs).toFixed(1) + " words per paragraph"
+        : "No paragraphs",
+      "Paragraphs are separated by blank lines.",
+    );
+    html += signal(
+      "Punctuation",
+      ((a.commas / a.words) * 100).toFixed(1) + " commas per 100 words",
+      a.exclamations + " exclamation marks across your samples.",
+    );
+    html += signal(
+      "Contractions",
+      ((a.contractions / a.words) * 100).toFixed(1) + " per 100 words",
+      "Words with apostrophes, including possessives; an approximate signal.",
+    );
+    const stop = new Set(
+      "the a an and or but i you we they it to of in on for is are was be this that with my me your as at so have do not its".split(
+        " ",
+      ),
+    );
+    const top = Object.entries(a.frequencies)
+      .filter(([w]) => w.length > 2 && !stop.has(w))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([w]) => w);
+    if (top.length)
+      html += signal(
+        "Recurring words",
+        top.join(", "),
+        "These can reflect your topic as well as your style.",
+      );
+  }
+  if (state.edits.length) {
+    const deltas = state.edits.map((e) => {
+      const b = analyse(e.before),
+        c = analyse(e.after);
+      return {
+        length: c.words - b.words,
+        exc: c.exclamations - b.exclamations,
+      };
+    });
+    const short = deltas.filter((e) => e.length < 0).length;
+    const fewer = deltas.filter((e) => e.exc < 0).length;
+    html +=
+      '<h3 class="learning-heading">From your edits</h3><p class="fine">' +
+      state.edits.length +
+      " saved revision" +
+      (state.edits.length === 1 ? "" : "s") +
+      ". " +
+      short +
+      " shortened the wording; " +
+      fewer +
+      " reduced exclamation marks. These are observations, not rules.</p>";
+    const notes = state.edits.filter((e) => e.note).slice(-3);
+    if (notes.length)
+      html +=
+        '<ul class="notes">' +
+        notes.map((e) => "<li>" + esc(e.note) + "</li>").join("") +
+        "</ul>";
+  }
+  $("profile-content").innerHTML = html;
+}
+function addSamples(items) {
+  let count = 0;
+  for (const item of items) {
+    if (state.samples.some((s) => s.text === item.text)) continue;
+    state.samples.push({
+      id: crypto.randomUUID(),
+      ...item,
+      created: Date.now(),
+    });
+    count++;
+  }
+  if (count) {
+    changed();
+    renderLists();
+    renderProfile();
+    notify(
+      count +
+        " sample" +
+        (count === 1 ? "" : "s") +
+        " added. Your voice profile is updated.",
+    );
+  } else notify("Those samples are already in your library.");
+}
+function download(content, name, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function backup() {
+  download(
+    JSON.stringify(
+      {
+        format: "ownwords-backup",
+        version: 1,
+        exported: new Date().toISOString(),
+        state,
+      },
+      null,
+      2,
+    ),
+    "ownwords-backup-" + new Date().toISOString().slice(0, 10) + ".json",
+    "application/json",
+  );
+}
+function validState(s) {
+  const id = (x) => typeof x === "string" && /^[a-f0-9-]{36}$/i.test(x);
+  const unique = (xs) => new Set(xs.map((x) => x.id)).size === xs.length;
+  return (
+    s &&
+    typeof s.preferences === "string" &&
+    Array.isArray(s.samples) &&
+    Array.isArray(s.drafts) &&
+    s.drafts.length > 0 &&
+    Array.isArray(s.edits) &&
+    s.samples.every(
+      (x) =>
+        id(x.id) &&
+        typeof x.title === "string" &&
+        typeof x.text === "string" &&
+        Number.isFinite(x.created),
+    ) &&
+    s.drafts.every(
+      (x) =>
+        id(x.id) &&
+        typeof x.title === "string" &&
+        typeof x.text === "string" &&
+        ["Everyday", "Professional", "Long-form"].includes(x.mode) &&
+        (x.baseline === null || typeof x.baseline === "string") &&
+        (!x.note || typeof x.note === "string"),
+    ) &&
+    unique(s.samples) &&
+    unique(s.drafts) &&
+    unique(s.edits) &&
+    s.edits.every(
+      (x) =>
+        id(x.id) &&
+        typeof x.before === "string" &&
+        typeof x.after === "string" &&
+        typeof x.mode === "string" &&
+        Number.isFinite(x.created) &&
+        (!x.note || typeof x.note === "string"),
+    )
+  );
+}
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) switchTab(tab.dataset.tab);
+  if (e.target.closest("[data-go-samples]")) {
+    switchTab("samples");
+    $("sample-title").focus();
+  }
+  const open = e.target.closest("[data-open]");
+  if (open) {
+    active = open.dataset.open;
+    renderLists();
+    renderDraft();
+    switchTab("write");
+  }
+  const remove = e.target.closest(
+    "[data-delete-sample],[data-delete-edit],[data-delete-draft]",
+  );
+  if (remove) {
+    const kind = remove.dataset.deleteSample
+        ? "samples"
+        : remove.dataset.deleteEdit
+          ? "edits"
+          : "drafts",
+      id =
+        remove.dataset.deleteSample ||
+        remove.dataset.deleteEdit ||
+        remove.dataset.deleteDraft;
+    const index = state[kind].findIndex((x) => x.id === id);
+    const [item] = state[kind].splice(index, 1);
+    let placeholder = null;
+    if (kind === "drafts" && !state.drafts.length) {
+      placeholder = makeDraft();
+      state.drafts.push(placeholder);
+    }
+    if (!current()) active = state.drafts[0].id;
+    changed();
+    render();
+    notifyUndo("Removed from " + kind + ".", () => {
+      if (placeholder)
+        state.drafts = state.drafts.filter((d) => d.id !== placeholder.id);
+      state[kind].splice(index, 0, item);
+      if (!current()) active = state.drafts[0].id;
+    });
+  }
+});
+for (const [field, key] of [
+  ["title", "title"],
+  ["editor", "text"],
+  ["mode", "mode"],
+  ["edit-note", "note"],
+])
+  $(field).addEventListener(field === "mode" ? "change" : "input", () => {
+    current()[key] = $(field).value;
+    current().updated = Date.now();
+    changed();
+    updateDraftInfo();
+    if (key === "title") renderLists();
+  });
+$("preferences").addEventListener("input", () => {
+  state.preferences = $("preferences").value;
+  changed();
+});
+$("new").onclick = () => {
+  const d = makeDraft();
+  state.drafts.push(d);
+  active = d.id;
+  changed();
+  renderLists();
+  renderDraft();
+  switchTab("write");
+  $("title").focus();
+};
+$("baseline").onclick = () => {
+  const d = current();
+  if (!d.text.trim()) return;
+  const previous = d.baseline;
+  d.baseline = d.text;
+  changed();
+  updateDraftInfo();
+  notifyUndo("Starting version saved. Now revise the text above.", () => {
+    d.baseline = previous;
+  });
+};
+$("learn").onclick = () => {
+  const d = current();
+  if (d.baseline === null || d.baseline === d.text || !d.text.trim()) return;
+  state.edits.push({
+    id: crypto.randomUUID(),
+    draftId: d.id,
+    title: d.title,
+    mode: d.mode,
+    before: d.baseline,
+    after: d.text,
+    note: d.note.trim(),
+    created: Date.now(),
+  });
+  d.baseline = d.text;
+  d.note = "";
+  changed();
+  renderLists();
+  renderDraft();
+  renderProfile();
+  notify("Revision saved. Your voice profile now includes this edit.");
+};
+$("add-sample").onclick = () => {
+  const text = $("sample-text").value.trim();
+  if (!text) {
+    notify("Paste some writing before adding a sample.", true);
+    $("sample-text").focus();
+    return;
+  }
+  if (new TextEncoder().encode(text).length > 200000) {
+    notify("This sample is too large. Keep each sample under 200 KB.", true);
+    return;
+  }
+  addSamples([
+    { title: $("sample-title").value.trim() || "Pasted writing", text },
+  ]);
+  $("sample-text").value = "";
+  $("sample-title").value = "";
+};
+$("files").onchange = async () => {
+  const files = [...$("files").files];
+  const accepted = [],
+    errors = [];
+  $("files").disabled = true;
+  for (const f of files) {
+    if (!/\.(txt|md)$/i.test(f.name)) {
+      errors.push(f.name + ": choose a .txt or .md file.");
+      continue;
+    }
+    if (f.size > 200000) {
+      errors.push(f.name + ": exceeds 200 KB.");
+      continue;
+    }
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true })
+        .decode(await f.arrayBuffer())
+        .trim();
+      if (!text || text.includes("\0")) {
+        errors.push(f.name + ": empty or not a text file.");
+        continue;
+      }
+      accepted.push({ title: f.name.replace(/\.(txt|md)$/i, ""), text });
+    } catch {
+      errors.push(f.name + ": could not read UTF-8 text.");
+    }
+  }
+  if (accepted.length) addSamples(accepted);
+  if (errors.length)
+    notify(
+      (accepted.length ? "Valid files were added. " : "") + errors.join(" "),
+      true,
+    );
+  $("files").disabled = false;
+  $("files").value = "";
+};
+$("export").onclick = backup;
+$("choose-files").onclick = () => $("files").click();
+$("restore").onclick = () => $("restore-file").click();
+$("download").onclick = () => {
+  const d = current();
+  download(
+    d.text,
+    (d.title.trim() || "Untitled draft").replace(/[<>:"/\\|?*]/g, "-") + ".txt",
+    "text/plain;charset=utf-8",
+  );
+};
+$("restore-file").onchange = async () => {
+  const file = $("restore-file").files[0];
+  if (!file) return;
+  try {
+    if (file.size > 20000000) throw new Error("Backup exceeds 20 MB.");
+    const b = JSON.parse(await file.text());
+    if (
+      b.format !== "ownwords-backup" ||
+      b.version !== 1 ||
+      !validState(b.state)
+    )
+      throw new Error("This is not a supported Ownwords backup.");
+    backup();
+    state = b.state;
+    active = state.drafts[0].id;
+    blocked = false;
+    ready = true;
+    const latest = await readDB();
+    revision = latest?.revision || 0;
+    changed();
+    render();
+    notify(
+      "Backup restored. A backup of your previous workspace was downloaded first.",
+    );
+  } catch (e) {
+    notify(e.message || "Could not restore this backup.", true);
+  } finally {
+    $("restore-file").value = "";
+  }
+};
+window.addEventListener("beforeunload", (e) => {
+  if (dirty || saving) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) save();
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+    e.preventDefault();
+    save();
+  }
+});
+let installPrompt;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $("install").hidden = false;
+});
+$("install").onclick = async () => {
+  if (installPrompt) {
+    await installPrompt.prompt();
+    installPrompt = null;
+    $("install").hidden = true;
+  }
+};
+async function init() {
+  try {
+    db = await openDB();
+    const saved = await readDB();
+    if (saved) {
+      if (!validState(saved.state))
+        throw new Error("Saved workspace could not be read. Restore a backup.");
+      state = saved.state;
+      revision = saved.revision;
+      active = state.drafts[0].id;
+    }
+    ready = true;
+    $("sync").textContent = "Saved on this device";
+    render();
+    if (!saved) {
+      changed();
+      await save();
+    }
+  } catch (e) {
+    notify(
+      e.message ||
+        "Browser storage is unavailable. Export your work before closing.",
+      true,
+    );
+    $("sync").textContent = "Storage unavailable";
+    render();
+  }
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+// No writing content is sent over the network. AI integration is intentionally absent.
+init();
