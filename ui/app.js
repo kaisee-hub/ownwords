@@ -1,6 +1,7 @@
 "use strict";
 import {
   MODEL,
+  COMPATIBLE_MODELS,
   OLLAMA_URL,
   buildRewriteRequest,
   readRewrite,
@@ -695,8 +696,8 @@ async function init() {
 let rewriteController = null,
   suggestion = null;
 function connectionError(error) {
-  if (error.name === "AbortError")
-    return "Connection timed out. Open Ollama on this computer and try again.";
+  if (error.name === "AbortError" || error.name === "TimeoutError")
+    return "Connection timed out. Open Ollama and allow this site’s local-network access if asked, then retry.";
   if (error instanceof TypeError)
     return "Cannot reach local Ollama. Open Ollama, allow this site’s local-network access if asked, then check the connection again.";
   return error.message;
@@ -710,12 +711,16 @@ async function checkModel() {
       "Ollama is running but could not list models. Restart Ollama and retry.",
     );
   const data = await response.json();
-  if (!data.models?.some((m) => (m.name || m.model) === MODEL))
+  const installedModel = COMPATIBLE_MODELS.find((name) =>
+    data.models?.some((m) => (m.name || m.model) === name),
+  );
+  if (!installedModel)
     throw new Error(
       "Ollama is connected, but Qwen3.5 2B is not installed yet. Wait for the model download to finish.",
     );
   $("ai-status").textContent = "Qwen3.5 2B is ready on this computer.";
   $("ai-badge").textContent = "Local AI ready";
+  return installedModel;
 }
 $("connect-ai").onclick = async () => {
   $("connect-ai").disabled = true;
@@ -751,7 +756,7 @@ $("rewrite").onclick = async () => {
   $("cancel-rewrite").hidden = false;
   $("ai-status").textContent = "Checking local Ollama…";
   try {
-    await checkModel();
+    request.model = await checkModel();
     if (controller.signal.aborted)
       throw new DOMException("Cancelled", "AbortError");
     const evidence = selectEvidence(state, draft);
@@ -833,12 +838,21 @@ $("use-rewrite").onclick = () => {
   $("rewrite-panel").hidden = true;
   changed();
   renderDraft();
-  $("ai-status").textContent = "Rewrite accepted. Your edits will guide the next one.";
+  $("ai-status").textContent =
+    "Rewrite accepted. Your edits will guide the next one.";
   notifyUndo(
     "Rewrite accepted. Edit it to sound right, then choose Save edit & learn.",
     () => {
-      if (!state.drafts.includes(d) || d.text !== acceptedText || d.baseline !== acceptedText || d.note) {
-        notify("You have edited this draft since accepting. Undo will not replace your newer writing.", true);
+      if (
+        !state.drafts.includes(d) ||
+        d.text !== acceptedText ||
+        d.baseline !== acceptedText ||
+        d.note
+      ) {
+        notify(
+          "You have edited this draft since accepting. Undo will not replace your newer writing.",
+          true,
+        );
         return false;
       }
       Object.assign(d, previous);

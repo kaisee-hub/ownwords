@@ -1,4 +1,5 @@
-export const MODEL = "qwen3.5:2b";
+export const MODEL = "qwen3.5:2b-q4_K_M";
+export const COMPATIBLE_MODELS = [MODEL, "qwen3.5:2b"];
 export const OLLAMA_URL = "http://127.0.0.1:11434";
 const terms = (text) =>
   new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);

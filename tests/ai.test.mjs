@@ -16,7 +16,7 @@ const draft = {
 };
 test("rewrites use the local model and include author evidence", () => {
   const r = buildRewriteRequest(workspace, draft);
-  assert.equal(r.model, "qwen3.5:2b");
+  assert.equal(r.model, "qwen3.5:2b-q4_K_M");
   assert.equal(r.think, false);
   assert.equal(
     JSON.parse(r.messages[1].content).voiceEvidence.preferences,

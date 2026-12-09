@@ -2,7 +2,7 @@
 const response = await fetch("http://127.0.0.1:11434/api/pull", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ model: "qwen3.5:2b", stream: true }),
+  body: JSON.stringify({ model: "qwen3.5:2b-q4_K_M", stream: true }),
 });
 if (!response.ok) throw new Error("Open Ollama and try again.");
 const decoder = new TextDecoder();

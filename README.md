@@ -26,7 +26,7 @@ On supported browsers, use **Install app** or the browser's install menu. This o
 
 ## Local AI setup
 
-Install [Ollama](https://ollama.com/download/windows), then download `qwen3.5:2b` using `ollama pull qwen3.5:2b` or `node scripts/pull-model.mjs` while Ollama is running. No account, API key, subscription, or cloud inference is needed.
+Install [Ollama](https://ollama.com/download/windows), then download the smaller 4-bit `qwen3.5:2b-q4_K_M` using `ollama pull qwen3.5:2b-q4_K_M` or `node scripts/pull-model.mjs` while Ollama is running. No account, API key, subscription, or cloud inference is needed.
 
 For the hosted app, allow its exact origin in Ollama before restarting Ollama. On Windows PowerShell:
 
