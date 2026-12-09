@@ -22,6 +22,8 @@ UTF-8 `.txt` and `.md` files are supported, up to 200 KB per sample. Measurement
 
 ## Desktop use
 
+The appearance menu offers Studio, Light, and Dark. Your choice is saved. The interface uses locally hosted Figtree ([font license](public/fonts/OFL.txt)), custom keyboard-accessible selection menus, and reduced-motion-aware transitions. Font and interface assets are available offline after the app shell has cached.
+
 On supported browsers, use **Install app** or the browser's install menu. This opens the same app in a standalone window. Its app shell works offline after the first successful visit. It is a PWA, not a native executable. Device data does not sync automatically.
 
 ## Local AI setup

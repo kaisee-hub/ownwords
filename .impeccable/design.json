@@ -1,12 +1,31 @@
 {
   "colors": {
-    "background": "#f3f5f5",
+    "ink": "#1d2e27",
+    "accent": "#246a4b",
     "surface": "#ffffff",
-    "ink": "#202d29",
-    "muted": "#586760",
-    "accent": "#1d634b",
-    "border": "#d8e0dc"
+    "background": "#f3f6f5",
+    "sidebar": "#142d23",
+    "muted": "#5b6c63",
+    "border": "#dce5df"
   },
-  "spacing": [8, 12, 16, 24, 32],
-  "mode": "operate"
+  "spacing": [
+    8,
+    12,
+    16,
+    24,
+    32
+  ],
+  "mode": "operate",
+  "themes": [
+    "studio",
+    "light",
+    "dark"
+  ],
+  "typography": {
+    "fontSource": "public/fonts/figtree-variable.ttf",
+    "editor": 18,
+    "family": "Figtree",
+    "editorLineHeight": 1.85,
+    "body": 16
+  }
 }

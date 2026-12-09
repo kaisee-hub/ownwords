@@ -2,6 +2,8 @@ const CACHE = "ownwords-v2";
 const ASSETS = [
   "./",
   "./voice-ai.js",
+  "./select-controls.js",
+  "./fonts/figtree-variable.ttf",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",

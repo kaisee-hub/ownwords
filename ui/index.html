@@ -9,6 +9,19 @@
       content="A private, local-first writing studio that learns from your samples and edits."
     />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <link
+      rel="preload"
+      href="./fonts/figtree-variable.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("ownwords-appearance") || "studio";
+      } catch {}
+    </script>
     <title>Ownwords — Your writing studio</title>
     <style>
       /* APP_STYLE */
@@ -16,55 +29,135 @@
   </head>
   <body>
     <header>
-      <a class="brand" href="./"
-        >Ownwords<span class="brand-mark" aria-hidden="true"></span></a
-      ><span class="tagline">A little more like you.</span
-      ><span id="sync" role="status">Opening your workspace…</span
-      ><button id="install" class="quiet" hidden>Install app</button
-      ><button id="restore" class="quiet">Restore backup</button
-      ><input
-        type="file"
-        id="restore-file"
-        accept=".json,application/json"
-        class="sr-only"
-      /><button id="export" class="quiet">Export backup</button>
+      <div class="breadcrumb">
+        <span>Workspace</span><span class="breadcrumb-divider">/</span
+        ><strong id="context-title">Writing desk</strong>
+      </div>
+      <div class="header-actions">
+        <span id="sync" role="status">Opening workspace…</span
+        ><label class="sr-only" for="theme-select">Appearance</label
+        ><select id="theme-select" aria-label="Appearance">
+          <option value="studio">Studio</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option></select
+        ><button id="install" class="quiet" hidden>Install app</button
+        ><button id="restore" class="quiet">Restore backup</button
+        ><input
+          type="file"
+          id="restore-file"
+          accept=".json,application/json"
+          class="sr-only"
+        /><button id="export" class="secondary">
+          <svg
+            class="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5" /></svg
+          ><span>Export backup</span>
+        </button>
+      </div>
     </header>
     <div id="notice" role="status" hidden></div>
     <div class="layout">
       <aside class="library">
-        <div class="section-head">
-          <h2>Your library</h2>
-          <button id="new" class="quiet">New draft</button>
-        </div>
+        <a class="brand" href="./"
+          ><span class="brand-mark"
+            ><svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4M14 6l4 4"
+              /></svg></span
+          >Ownwords</a
+        >
+        <p class="workspace-caption">Your personal writing studio</p>
+        <button id="new" class="new-draft">
+          <svg
+            class="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" /></svg
+          ><span>New draft</span>
+        </button>
         <nav aria-label="Workspace sections">
           <button class="tab active" data-tab="write">
-            Writing desk <span id="draft-count">0</span></button
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4M14 6l4 4" /></svg
+            ><span class="nav-label">Writing desk</span>
+            <span id="draft-count">0</span></button
           ><button class="tab" data-tab="samples">
-            Writing samples <span id="sample-count">0</span></button
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3M9 3h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9V3"
+              /></svg
+            ><span class="nav-label">Writing samples</span>
+            <span id="sample-count">0</span></button
           ><button class="tab" data-tab="learning">
-            Your edits <span id="edit-count">0</span>
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h12M12 3l4 4-4 4M20 17H8M12 13l-4 4 4 4" /></svg
+            ><span class="nav-label">Your edits</span>
+            <span id="edit-count">0</span>
           </button>
         </nav>
-        <div class="library-label">DRAFTS</div>
+        <div class="library-label">Your drafts</div>
         <div id="draft-list"></div>
         <div class="library-bottom">
           <strong>Your voice stays yours.</strong>
           <p>Saved in this browser. Export backups to keep a copy.</p>
-          <a
-            href="/signin-with-chatgpt?return_to=/"
-            target="_top"
-            id="signin"
-            hidden
-            >Sign in to save</a
-          >
         </div>
       </aside>
       <main>
         <section id="write" class="view">
           <div class="page-heading">
             <div>
-              <h1>Make room for your words.</h1>
-              <p>Write freely. Keep the edits that sound like you.</p>
+              <h1>Writing desk</h1>
+              <p>Draft, rewrite, and keep what sounds like you.</p>
             </div>
             <span class="badge" id="ai-badge">Local AI · free</span>
           </div>
@@ -92,22 +185,26 @@
               ><button id="download" class="quiet">Download text</button>
             </div>
           </div>
-          <div class="model-choice">
-            <label for="ai-model">Local writing model</label
-            ><select id="ai-model">
-              <option value="auto">Automatic · prefer Qwen3.5 2B</option>
-              <option value="qwen3:1.7b">Qwen3 1.7B · already installed</option>
-              <option value="qwen3.5:2b-q4_K_M">
-                Qwen3.5 2B · requires download
-              </option>
-            </select>
-          </div>
-          <div class="rewrite-actions">
-            <button id="rewrite">Rewrite in my voice</button
-            ><button id="connect-ai" class="quiet">Check connection</button
-            ><span id="ai-status" role="status"
-              >Uses an installed model on this computer.</span
-            >
+          <div class="ai-controls">
+            <div class="model-choice">
+              <label for="ai-model">Local writing model</label
+              ><select id="ai-model">
+                <option value="auto">Automatic · prefer Qwen3.5 2B</option>
+                <option value="qwen3:1.7b">
+                  Qwen3 1.7B · already installed
+                </option>
+                <option value="qwen3.5:2b-q4_K_M">
+                  Qwen3.5 2B · requires download
+                </option>
+              </select>
+            </div>
+            <div class="rewrite-actions">
+              <button id="rewrite">Rewrite in my voice</button
+              ><button id="connect-ai" class="quiet">Check connection</button
+              ><span id="ai-status" role="status"
+                >Uses an installed model on this computer.</span
+              >
+            </div>
           </div>
           <section
             id="rewrite-panel"
@@ -130,28 +227,30 @@
               facts and meaning are right.
             </p>
           </section>
-          <div class="edit-save">
-            <div>
-              <h2>Keep a version to learn from</h2>
-              <p id="baseline-hint">
-                Save a starting version, then revise it in the editor.
-              </p>
+          <section class="feedback-panel" aria-label="Learn from your edits">
+            <div class="edit-save">
+              <div>
+                <h2>Keep a version to learn from</h2>
+                <p id="baseline-hint">
+                  Save a starting version, then revise it in the editor.
+                </p>
+              </div>
+              <button id="baseline" class="secondary">
+                Set starting version
+              </button>
             </div>
-            <button id="baseline" class="secondary">
-              Set starting version
-            </button>
-          </div>
-          <label for="edit-note"
-            >What did you change, and why?
-            <span class="optional">Optional</span></label
-          ><input
-            id="edit-note"
-            placeholder="e.g. I prefer shorter openings and fewer exclamation marks."
-          /><button id="learn" disabled>Save edit & learn</button>
-          <p class="fine">
-            Saved edits guide future rewrites. After accepting a rewrite, edit
-            it and save the changes you prefer.
-          </p>
+            <label for="edit-note"
+              >What did you change, and why?
+              <span class="optional">Optional</span></label
+            ><input
+              id="edit-note"
+              placeholder="e.g. I prefer shorter openings and fewer exclamation marks."
+            /><button id="learn" disabled>Save edit & learn</button>
+            <p class="fine">
+              Saved edits guide future rewrites. After accepting a rewrite, edit
+              it and save the changes you prefer.
+            </p>
+          </section>
           <details class="ai-info">
             <summary>About AI drafting and research</summary>
             <p>
@@ -167,7 +266,7 @@
         <section id="samples" class="view" hidden>
           <div class="page-heading">
             <div>
-              <h1>A voice starts with examples.</h1>
+              <h1>Your writing samples</h1>
               <p>Add writing that you wrote yourself and still like.</p>
             </div>
           </div>
@@ -203,7 +302,7 @@
         <section id="learning" class="view" hidden>
           <div class="page-heading">
             <div>
-              <h1>The changes that make it yours.</h1>
+              <h1>Your saved edits</h1>
               <p>Your saved revisions, with the reasoning behind them.</p>
             </div>
           </div>
@@ -213,6 +312,7 @@
       <aside class="profile">
         <div class="section-head">
           <h2>Your voice</h2>
+          <span class="profile-label">Voice profile</span>
           <span class="small-label">From your writing</span>
         </div>
         <div id="profile-content"></div>

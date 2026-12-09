@@ -1,4 +1,5 @@
 "use strict";
+import { enhanceSelect, syncSelect } from "./select-controls.js";
 import {
   MODEL,
   modelLabel,
@@ -38,6 +39,38 @@ let db,
   blocked = false,
   undoAction = null;
 const current = () => state.drafts.find((d) => d.id === active);
+let appearance = "studio";
+try {
+  appearance = localStorage.getItem("ownwords-appearance") || "studio";
+} catch {}
+function applyAppearance(value) {
+  appearance = ["studio", "light", "dark"].includes(value) ? value : "studio";
+  document.documentElement.dataset.theme = appearance;
+  $("theme-select").value = appearance;
+  syncSelect("theme-select");
+  document.querySelector('meta[name="theme-color"]').content =
+    appearance === "dark"
+      ? "#101a15"
+      : appearance === "light"
+        ? "#ffffff"
+        : "#142d23";
+  try {
+    localStorage.setItem("ownwords-appearance", appearance);
+  } catch {}
+}
+applyAppearance(appearance);
+$("theme-select").onchange = () => {
+  const value = $("theme-select").value;
+  const update = () => applyAppearance(value);
+  if (
+    document.startViewTransition &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    document.startViewTransition(update);
+  else update();
+  state.theme = value;
+  changed();
+};
 function notify(text, error = false) {
   $("notice").hidden = false;
   $("notice").classList.toggle("error", error);
@@ -136,6 +169,11 @@ async function save() {
   }
 }
 function switchTab(name) {
+  $("context-title").textContent = {
+    write: "Writing desk",
+    samples: "Writing samples",
+    learning: "Your edits",
+  }[name];
   document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== name));
   document.querySelectorAll(".tab").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === name);
@@ -148,6 +186,8 @@ function render() {
   renderProfile();
   $("preferences").value = state.preferences;
   $("ai-model").value = state.aiModel || "auto";
+  syncSelect("ai-model");
+  applyAppearance(state.theme || appearance);
 }
 function renderLists() {
   $("draft-count").textContent = state.drafts.length;
@@ -217,6 +257,7 @@ function renderDraft() {
   $("title").value = d.title;
   $("editor").value = d.text;
   $("mode").value = d.mode;
+  syncSelect("mode");
   $("edit-note").value = d.note || "";
   updateDraftInfo();
 }
@@ -887,4 +928,5 @@ $("use-rewrite").onclick = () => {
   $("editor").focus();
 };
 // Voice evidence is sent only to loopback Ollama when the user requests a rewrite.
+for (const id of ["mode", "ai-model", "theme-select"]) enhanceSelect(id);
 init();

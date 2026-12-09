@@ -13,4 +13,14 @@ test("the page and offline worker use the same content-versioned AI module", asy
     await readFile("docs/" + name, "utf8"),
     await readFile("ui/voice-ai.js", "utf8"),
   );
+  const controls = html.match(
+    /from "\.\/(select-controls-[a-f0-9]{12}\.js)"/,
+  )[1];
+  assert.match(sw, new RegExp(controls));
+  assert.equal(
+    await readFile("docs/" + controls, "utf8"),
+    await readFile("ui/select-controls.js", "utf8"),
+  );
+  assert.match(sw, /fonts\/figtree-variable.ttf/);
+  assert.ok((await readFile("docs/fonts/figtree-variable.ttf")).length > 1000);
 });
