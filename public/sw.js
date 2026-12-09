@@ -3,6 +3,7 @@ const ASSETS = [
   "./",
   "./voice-ai.js",
   "./select-controls.js",
+  './browser-ai.js',
   "./fonts/figtree-variable.ttf",
   "./manifest.webmanifest",
   "./icon-192.png",

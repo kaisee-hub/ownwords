@@ -23,4 +23,14 @@ test("the page and offline worker use the same content-versioned AI module", asy
   );
   assert.match(sw, /fonts\/figtree-variable.ttf/);
   assert.ok((await readFile("docs/fonts/figtree-variable.ttf")).length > 1000);
+  const browser = html.match(/from "\.\/(browser-ai-[a-f0-9]{12}\.js)"/)[1];
+  assert.match(sw, new RegExp(browser));
+  const browserCode = await readFile("docs/" + browser, "utf8");
+  const worker = browserCode.match(/browser-worker-[a-f0-9]{12}\.js/)[0];
+  assert.ok((await readFile("docs/" + worker)).length > 1000);
+  assert.doesNotMatch(
+    sw,
+    new RegExp(worker),
+    "large engine assets load only after the user opts in",
+  );
 });

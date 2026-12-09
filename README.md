@@ -1,12 +1,13 @@
 # Ownwords
 
-A free, local-first writing studio. Add your own writing samples, inspect measured voice patterns, and rewrite drafts in your voice using local Qwen3.5 2B through Ollama. Save before-and-after revisions with notes to guide the next rewrite. Web research is not included.
+A free, local-first writing studio. Add your own writing samples, inspect measured voice patterns, and rewrite drafts in your browser without installing Ollama. Larger Ollama models remain optional. Save before-and-after revisions with notes to guide the next rewrite. Web research is not included.
 
 ## Run
 
-Requires Node.js 22 or later. No packages or paid services are required.
+Visitors need only a compatible browser. To build the source, use Node.js 22 or later and the free dependencies in the lockfile. No paid services are required.
 
 ```sh
+npm ci
 npm test
 npm run build
 npm run dev
@@ -16,7 +17,7 @@ Open http://127.0.0.1:4173. The build creates the static `docs` directory. GitHu
 
 ## Your writing
 
-Samples, drafts, preferences, and revisions live in IndexedDB in your browser. They are not uploaded to GitHub or a cloud provider. When you request a rewrite, the draft and a bounded selection of voice evidence are sent to Ollama at `http://127.0.0.1:11434` on the same computer. The source repository contains no user writing. Export backups regularly: clearing browser data removes your workspace. Restore a backup to move it to another browser/device; restoration downloads a copy of the previous workspace first. JSON backups contain your writing in readable form.
+Samples, drafts, preferences, and revisions live in IndexedDB in each visitor’s browser. They are not uploaded to GitHub or an inference provider. Browser AI processes text in a dedicated worker on that device. When the optional Ollama engine is selected, the draft and bounded voice evidence are sent only to `http://127.0.0.1:11434` on the same computer. Model downloads fetch public files from Hugging Face; writing is never included in those requests. The source repository contains no user writing. Export backups regularly: clearing browser data removes your workspace. Restore a backup to move it to another browser/device; restoration downloads a copy of the previous workspace first. JSON backups contain your writing in readable form.
 
 UTF-8 `.txt` and `.md` files are supported, up to 200 KB per sample. Measurements cover sentence length, paragraph length, punctuation, apostrophes, and recurring words. Revisions record observed changes and your explanations; they do not train a model or infer grammatical correctness. Writing modes label drafts; they do not rewrite text.
 
@@ -26,7 +27,17 @@ The appearance menu offers Studio, Light, and Dark. Your choice is saved. The in
 
 On supported browsers, use **Install app** or the browser's install menu. This opens the same app in a standalone window. Its app shell works offline after the first successful visit. It is a PWA, not a native executable. Device data does not sync automatically.
 
-## Local AI setup
+## Browser AI — no installation
+
+New workspaces default to **Browser AI**. Choose **Load browser AI** to opt into a first-use download of about 450 MB, including runtime, tokenizer, and model assets. Nothing large is fetched automatically on page load. The model is [Qwen3 0.6B ONNX OPT](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX-OPT), pinned to revision `4799e655597b49210adb5c1ebe5b9d3bd04005a0`, with 4-bit weights. Transformers.js runs it in a worker and uses the GPU when supported, with a WASM CPU fallback. The first load can take several minutes. Browser cache can reuse completed files, but browsers may evict them.
+
+Browser AI uses a smaller model and up to two relevant samples and saved revision pairs per request. It supports short draft sections up to 1,500 characters; speed and quality depend on the device. A current Chrome or Edge browser is recommended. Unsupported devices receive an error and can keep using the editor or choose optional Ollama. There is no paid or cloud inference fallback, no API key, and no required account.
+
+Each visitor has their own browser workspace. Contributions are not pooled or used to train a shared model. The editor remains responsive during loading and generation. Download or rewrite cancellation terminates the worker and releases model memory; another load can reuse completed cached files. Accepting a suggestion and saving preferred edits works the same for both engines. Backups include writing and preferences, not the model cache; a second device needs its own model download. GitHub Pages hosts the app and runtime files, while Hugging Face serves model files. Free hosting/download services have usage limits; inference uses the visitor’s existing device, electricity, and internet data.
+
+The build bundles the browser worker, copies its matching ONNX runtime, and content-versions module files and the offline cache. Model weights are never checked into GitHub. Runtime and Transformers.js licenses are included under generated `docs/licenses/`.
+
+## Optional Ollama setup
 
 **Automatic** uses an installed Qwen3.5 2B model first, then the existing Qwen3 1.7B model if available. You can choose either family explicitly in the editor. The selected model is shown beside the draft; no cloud fallback exists. Model choice is saved with your workspace. The smaller model uses a simpler prompt to help it follow your style examples and revision notes.
 

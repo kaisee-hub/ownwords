@@ -187,16 +187,35 @@
           </div>
           <div class="ai-controls">
             <div class="model-choice">
-              <label for="ai-model">Local writing model</label
+              <label for="ai-model">Writing engine</label
               ><select id="ai-model">
-                <option value="auto">Automatic · prefer Qwen3.5 2B</option>
-                <option value="qwen3:1.7b">
-                  Qwen3 1.7B · already installed
+                <option value="browser:qwen3-0.6b">
+                  Browser AI · no installation
                 </option>
-                <option value="qwen3.5:2b-q4_K_M">
-                  Qwen3.5 2B · requires download
-                </option>
+                <option value="auto">Ollama · automatic model</option>
+                <option value="qwen3:1.7b">Ollama · Qwen3 1.7B</option>
+                <option value="qwen3.5:2b-q4_K_M">Ollama · Qwen3.5 2B</option>
               </select>
+            </div>
+            <p id="browser-disclosure" class="fine">
+              No Ollama or account needed. First use downloads about 450 MB of
+              model and runtime files from Hugging Face and this site. Uses your
+              internet data and device memory. Your writing stays in your
+              browser. Best for short sections, up to 1,500 characters.
+            </p>
+            <div id="browser-loading" hidden role="status">
+              <div class="section-head">
+                <span id="browser-progress-label">Preparing browser AI…</span
+                ><button id="cancel-browser-load" class="quiet">
+                  Cancel download
+                </button>
+              </div>
+              <progress
+                id="browser-progress"
+                max="100"
+                value="0"
+                aria-label="Browser AI download progress"
+              ></progress>
             </div>
             <div class="rewrite-actions">
               <button id="rewrite">Rewrite in my voice</button
@@ -254,12 +273,13 @@
           <details class="ai-info">
             <summary>About AI drafting and research</summary>
             <p>
-              Rewrites run through Ollama on this computer, without an API key
-              or subscription. Relevant samples, preferences, and saved
-              revisions guide each request. This improves the examples the model
-              sees; it does not retrain its weights. Research and web browsing
-              are not included. Keep Ollama running. If your browser asks for
-              local-network access, allow it for this app.
+              Browser AI runs on your device, without Ollama, an account, or an
+              API key. The first load downloads public model files; your writing
+              is not sent to a server. The smaller browser model works best on
+              short sections, and speed depends on your device. Ollama is an
+              optional engine for larger local models. Your samples,
+              preferences, and saved revisions guide each rewrite; this does not
+              retrain model weights. Research is not included.
             </p>
           </details>
         </section>

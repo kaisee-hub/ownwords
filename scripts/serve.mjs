@@ -5,6 +5,9 @@ const root = resolve("docs");
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".wasm": "application/wasm",
+  ".ttf": "font/ttf",
   ".webmanifest": "application/manifest+json",
   ".png": "image/png",
 };

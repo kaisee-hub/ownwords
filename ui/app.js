@@ -1,7 +1,9 @@
 "use strict";
 import { enhanceSelect, syncSelect } from "./select-controls.js";
+import { BrowserAI } from "./browser-ai.js";
 import {
   MODEL,
+  BROWSER_MODEL,
   modelLabel,
   COMPATIBLE_MODELS,
   OLLAMA_URL,
@@ -185,8 +187,9 @@ function render() {
   renderDraft();
   renderProfile();
   $("preferences").value = state.preferences;
-  $("ai-model").value = state.aiModel || "auto";
+  $("ai-model").value = state.aiModel || BROWSER_MODEL;
   syncSelect("ai-model");
+  updateEngineUI();
   applyAppearance(state.theme || appearance);
 }
 function renderLists() {
@@ -543,11 +546,12 @@ $("preferences").addEventListener("input", () => {
   changed();
 });
 $("ai-model").addEventListener("change", () => {
+  rewriteController?.abort();
+  browserLoadController?.abort();
+  if ($("ai-model").value !== BROWSER_MODEL) browserAI.dispose();
   state.aiModel = $("ai-model").value;
   changed();
-  $("ai-badge").textContent = "Local AI · free";
-  $("ai-status").textContent =
-    "Model selection saved. Check connection or start a rewrite.";
+  updateEngineUI();
 });
 $("new").onclick = () => {
   const d = makeDraft();
@@ -745,6 +749,91 @@ async function init() {
 }
 let rewriteController = null,
   suggestion = null;
+const browserAI = new BrowserAI();
+let browserLoadController = null;
+const usingBrowser = () => $("ai-model").value === BROWSER_MODEL;
+function syncEngineControls() {
+  const browser = usingBrowser();
+  $("browser-disclosure").hidden = !browser;
+  $("connect-ai").textContent = browser
+    ? browserAI.ready
+      ? "Browser AI ready"
+      : "Load browser AI"
+    : "Check connection";
+  $("connect-ai").classList.toggle("quiet", !browser || browserAI.ready);
+  $("connect-ai").closest(".rewrite-actions").dataset.engineState =
+    browser && !browserAI.ready ? "idle" : "ready";
+  if (!rewriteController && !browserLoadController)
+    $("rewrite").disabled = browser && !browserAI.ready;
+}
+function updateEngineUI() {
+  const browser = usingBrowser();
+  syncEngineControls();
+  if (rewriteController || browserLoadController) return;
+  $("ai-badge").textContent = browser
+    ? browserAI.ready
+      ? "Browser AI ready"
+      : "Browser AI · free"
+    : "Ollama · free";
+  $("ai-status").textContent = browser
+    ? browserAI.ready
+      ? "Ready on this device. Your writing stays in the browser."
+      : "Load the model once to start. No app installation or account required."
+    : "Uses Ollama on this computer.";
+}
+async function loadBrowserAI() {
+  if (browserLoadController) return;
+  if (browserAI.ready) {
+    updateEngineUI();
+    return;
+  }
+  const controller = new AbortController();
+  browserLoadController = controller;
+  $("connect-ai").disabled = true;
+  $("rewrite").disabled = true;
+  $("browser-loading").hidden = false;
+  $("browser-progress").removeAttribute("value");
+  $("browser-progress-label").textContent = "Downloading browser AI…";
+  $("ai-status").textContent = "Keep this tab open while model files download.";
+  try {
+    await browserAI.load({
+      signal: controller.signal,
+      onProgress: ({ progress }) => {
+        if (progress.status === "progress" && progress.total > 10000000) {
+          $("browser-progress").value = progress.progress || 0;
+          $("browser-progress-label").textContent =
+            "Downloading model · " + Math.round(progress.progress || 0) + "%";
+        } else if (progress.status === "cpu-fallback")
+          $("browser-progress-label").textContent =
+            "Preparing the CPU engine for this device…";
+        else if (
+          progress.status === "done" &&
+          progress.file?.endsWith(".onnx_data")
+        )
+          $("ai-status").textContent =
+            "Preparing the model. The first load can take a little while.";
+      },
+    });
+    $("ai-badge").textContent = "Browser AI ready";
+    $("connect-ai").textContent = "Browser AI ready";
+    $("ai-status").textContent =
+      "Browser AI is ready. " +
+      (browserAI.device === "webgpu"
+        ? "Using this device’s GPU."
+        : "Using this device’s CPU; longer sections may be slow.");
+  } catch (error) {
+    $("ai-status").textContent = controller.signal.aborted
+      ? "Browser AI download cancelled. You can retry; completed cached files can be reused."
+      : "Browser AI could not load: " + error.message;
+    if (!controller.signal.aborted) notify($("ai-status").textContent, true);
+  } finally {
+    browserLoadController = null;
+    $("connect-ai").disabled = false;
+    $("browser-loading").hidden = true;
+    syncEngineControls();
+  }
+}
+$("cancel-browser-load").onclick = () => browserLoadController?.abort();
 function connectionError(error) {
   if (error.name === "AbortError" || error.name === "TimeoutError")
     return "Connection timed out. Open Ollama and allow this site’s local-network access if asked, then retry.";
@@ -781,6 +870,10 @@ async function checkModel() {
   return installedModel;
 }
 $("connect-ai").onclick = async () => {
+  if (usingBrowser()) {
+    await loadBrowserAI();
+    return;
+  }
   $("connect-ai").disabled = true;
   $("ai-status").textContent = "Checking local Ollama…";
   try {
@@ -803,9 +896,22 @@ $("rewrite").onclick = async () => {
     preferences: state.preferences,
   };
   const draftSnapshot = { text: original, mode: originalMode };
+  const browser = usingBrowser();
+  if (browser && !browserAI.ready) {
+    notify(
+      "Choose Load browser AI first. The first use downloads model files; your writing stays on your device.",
+      true,
+    );
+    $("connect-ai").focus();
+    return;
+  }
   let request;
   try {
-    request = buildRewriteRequest(voiceSnapshot, draftSnapshot);
+    request = buildRewriteRequest(
+      voiceSnapshot,
+      draftSnapshot,
+      browser ? BROWSER_MODEL : MODEL,
+    );
   } catch (error) {
     notify(error.message, true);
     return;
@@ -818,13 +924,15 @@ $("rewrite").onclick = async () => {
   $("rewrite-panel").hidden = false;
   $("rewrite-output").textContent = "";
   $("cancel-rewrite").hidden = false;
-  $("ai-status").textContent = "Checking local Ollama…";
+  $("ai-status").textContent = browser
+    ? "Preparing browser rewrite…"
+    : "Checking local Ollama…";
   try {
-    const selectedModel = await checkModel();
+    const selectedModel = browser ? BROWSER_MODEL : await checkModel();
     request = buildRewriteRequest(voiceSnapshot, draftSnapshot, selectedModel);
     if (controller.signal.aborted)
       throw new DOMException("Cancelled", "AbortError");
-    const evidence = selectEvidence(voiceSnapshot, draftSnapshot);
+    const evidence = selectEvidence(voiceSnapshot, draftSnapshot, browser);
     $("evidence-used").textContent =
       "Using " +
       evidence.samples.length +
@@ -832,25 +940,35 @@ $("rewrite").onclick = async () => {
       evidence.edits.length +
       " saved revisions, plus your style preferences. " +
       modelLabel(selectedModel) +
-      " runs only on this computer.";
-    $("ai-status").textContent =
-      "Rewriting locally… this computer may take a few minutes.";
+      " runs only on this device.";
+    $("ai-status").textContent = browser
+      ? "Rewriting in this browser… speed depends on your device."
+      : "Rewriting locally… this computer may take a few minutes.";
     const timeout = setTimeout(() => controller.abort("timeout"), 600000);
     let text;
     try {
-      const response = await fetch(OLLAMA_URL + "/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
-        signal: controller.signal,
-      });
-      text = await readRewrite(
-        response,
-        (value) => {
-          $("rewrite-output").textContent = value;
-        },
-        controller.signal,
-      );
+      if (browser) {
+        text = await browserAI.rewrite(request.messages, {
+          signal: controller.signal,
+          onText: (value) => {
+            $("rewrite-output").textContent = value;
+          },
+        });
+      } else {
+        const response = await fetch(OLLAMA_URL + "/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(request),
+          signal: controller.signal,
+        });
+        text = await readRewrite(
+          response,
+          (value) => {
+            $("rewrite-output").textContent = value;
+          },
+          controller.signal,
+        );
+      }
     } finally {
       clearTimeout(timeout);
     }
@@ -865,12 +983,17 @@ $("rewrite").onclick = async () => {
       ? controller.signal.reason === "timeout"
         ? "Rewrite timed out. Try a shorter section. Your draft is unchanged."
         : "Rewrite cancelled. Your draft is unchanged."
-      : connectionError(error);
+      : browser
+        ? error.message
+        : connectionError(error);
     if (!controller.signal.aborted) notify($("ai-status").textContent, true);
   } finally {
     rewriteController = null;
     $("rewrite").disabled = false;
     $("cancel-rewrite").hidden = true;
+    syncEngineControls();
+    if (usingBrowser() && !browserAI.ready)
+      $("ai-badge").textContent = "Browser AI · free";
   }
 };
 $("cancel-rewrite").onclick = () => rewriteController?.abort();

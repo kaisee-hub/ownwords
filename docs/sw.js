@@ -1,8 +1,9 @@
-const CACHE = "ownwords-706a74e0069e";
+const CACHE = "ownwords-95ec8a2d1c63";
 const ASSETS = [
   "./",
-  "./voice-ai-fff6c40f4ae2.js",
-  "./select-controls-1db1804b8e2e.js",
+  "./voice-ai-3b6a9b732413.js",
+  "./select-controls-e94549350ecf.js",
+  './browser-ai-5b010f77d549.js',
   "./fonts/figtree-variable.ttf",
   "./manifest.webmanifest",
   "./icon-192.png",

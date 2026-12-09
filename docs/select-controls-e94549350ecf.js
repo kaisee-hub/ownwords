@@ -12,6 +12,7 @@ const descriptions = {
     dark: "A darker canvas and controls",
   },
   "ai-model": {
+    "browser:qwen3-0.6b": "Run privately in your browser; no Ollama needed",
     auto: "Prefer Qwen3.5; use Qwen3 when needed",
     "qwen3:1.7b": "Use the smaller installed model",
     "qwen3.5:2b-q4_K_M": "Use a downloaded Qwen3.5 2B model",
