@@ -17,6 +17,8 @@ Open http://127.0.0.1:4173. The build creates the static `docs` directory. GitHu
 
 ## Your writing
 
+Moving to a new GitHub Pages address? Open the old site in the browser profile where you wrote, choose **Export backup**, then open the new address and choose **Restore backup**. Check your drafts, samples and saved edits before clearing any old site data. Keep the backup private. A new host has separate browser storage and may need another model download.
+
 Samples, drafts, preferences, and revisions live in IndexedDB in each visitor’s browser. They are not uploaded to GitHub or an inference provider. Browser AI processes text in a dedicated worker on that device. When the optional Ollama engine is selected, the draft and bounded voice evidence are sent only to `http://127.0.0.1:11434` on the same computer. Model downloads fetch public files from Hugging Face; writing is never included in those requests. The source repository contains no user writing. Export backups regularly: clearing browser data removes your workspace. Restore a backup to move it to another browser/device; restoration downloads a copy of the previous workspace first. JSON backups contain your writing in readable form.
 
 UTF-8 `.txt` and `.md` files are supported, up to 200 KB per sample. Measurements cover sentence length, paragraph length, punctuation, apostrophes, and recurring words. Revisions record observed changes and your explanations; they do not train a model or infer grammatical correctness. Writing modes label drafts; they do not rewrite text.
@@ -46,7 +48,7 @@ Install [Ollama](https://ollama.com/download/windows), then download the smaller
 For the hosted app, allow its exact origin in Ollama before restarting Ollama. On Windows PowerShell:
 
 ```powershell
-[Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', 'https://kaisee-hub.github.io,http://127.0.0.1:4173', 'User')
+[Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', 'https://YOUR-GITHUB-USERNAME.github.io,http://127.0.0.1:4173', 'User')
 ```
 
 This replaces that environment variable; preserve any existing origins you still use. Quit and reopen Ollama after changing it. Keep its default loopback listener; no public port or tunnel is required. Your browser may ask you to allow local-network access to Ownwords. If a browser blocks that access, run the app locally with `npm run dev` and restore a backup from the hosted app.

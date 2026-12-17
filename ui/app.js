@@ -439,7 +439,7 @@ function backup() {
       null,
       2,
     ),
-    "ownwords-backup-" + new Date().toISOString().slice(0, 10) + ".json",
+    "ownwords-backup-" + new Date().toISOString().replace(/:/g, "-") + ".json",
     "application/json",
   );
 }
@@ -671,13 +671,20 @@ $("restore-file").onchange = async () => {
       !validState(b.state)
     )
       throw new Error("This is not a supported Ownwords backup.");
+    const latest = await readDB();
+    if (saving || dirty || (ready && (latest?.revision || 0) !== revision))
+      throw new Error("Wait for changes to save before restoring. If another tab made changes, export your work and reload first.");
     backup();
+    rewriteController?.abort();
+    browserLoadController?.abort();
+    suggestion = null;
+    $("rewrite-panel").hidden = true;
+    $("use-rewrite").disabled = true;
+    revision = latest?.revision || 0;
     state = b.state;
     active = state.drafts[0].id;
     blocked = false;
     ready = true;
-    const latest = await readDB();
-    revision = latest?.revision || 0;
     changed();
     render();
     notify(

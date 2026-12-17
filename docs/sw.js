@@ -1,4 +1,4 @@
-const CACHE = "ownwords-95ec8a2d1c63";
+const CACHE = "ownwords-1312d578c53b";
 const ASSETS = [
   "./",
   "./voice-ai-3b6a9b732413.js",
